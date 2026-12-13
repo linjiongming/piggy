@@ -84,15 +84,7 @@ func viewPaneSplit(st *State, rail, main func()) {
 		}
 		return 0
 	}, ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut})
-	slotW := func() float32 {
-		if st.TreeResizing.Get() {
-			if st.TreeOpen.Get() {
-				return st.TreeWidth.Get()
-			}
-			return 0
-		}
-		return slotAnim.Get()
-	}
+	slotW := slotAnim.Get
 	ui.Row().Style(
 		style.Width(style.Fill),
 		style.Grow(1),
@@ -136,6 +128,11 @@ func viewPaneSplit(st *State, rail, main func()) {
 						dx := ev.Window.X - lastX
 						lastX = ev.Window.X
 						st.ResizeTreeBy(dx)
+						target := float32(0)
+						if st.TreeOpen.Peek() {
+							target = st.TreeWidth.Peek()
+						}
+						slotAnim.Jump(target)
 					}
 				case ui.PointerRelease, ui.PointerCancel:
 					if dragging {

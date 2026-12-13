@@ -490,15 +490,7 @@ func (w *Workbench) viewFrame() {
 		return 0
 	}, ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut})
 
-	slotW := func() float32 {
-		if sb.ResizingSig.Get() {
-			if sb.Open.Get() {
-				return sb.Width.Get() + framePad
-			}
-			return 0
-		}
-		return slotAnim.Get()
-	}
+	slotW := slotAnim.Get
 
 	frame := ui.Box().Key("app-frame").Style(
 		style.Width(style.Fill),
@@ -556,6 +548,11 @@ func (w *Workbench) viewFrame() {
 						dx := ev.Window.X - lastX
 						lastX = ev.Window.X
 						sb.ResizeBy(dx)
+						target := float32(0)
+						if sb.Open.Peek() {
+							target = sb.Width.Peek() + framePad
+						}
+						slotAnim.Jump(target)
 					}
 				case ui.PointerRelease, ui.PointerCancel:
 					if dragging {
