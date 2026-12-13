@@ -212,9 +212,9 @@ func BuildTheme(dark bool, prefs ...FontPrefs) *ui.Theme {
 	}
 	base := ui.LightTheme().WithAccent(s.Hex("#5E6AD2"))
 	base.Background = s.Hex("#FFFFFF")
-	base.Surface = s.Hex("#F6F7F9")
-	base.SurfaceHover = s.Hex("#ECEEF2")
-	base.SurfacePressed = s.Hex("#E3E6EC")
+	base.Surface = s.Hex("#ECEEF2")
+	base.SurfaceHover = s.Hex("#E3E6EC")
+	base.SurfacePressed = s.Hex("#DADEE6")
 	base.Border = s.Hex("#E4E6EC")
 	base.Text = s.Hex("#18181B")
 	base.TextMuted = s.Hex("#6B7280")
