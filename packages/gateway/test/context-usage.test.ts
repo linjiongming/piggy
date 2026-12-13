@@ -4,7 +4,10 @@ import { estimateContextUsage } from "../src/pi/context-usage.js"
 function source(overrides: Record<string, unknown> = {}) {
   return {
     systemPrompt: "s".repeat(400),
-    model: { contextWindow: 1000 },
+    model: { contextWindow: 1000, provider: "p", id: "m" },
+    settingsManager: {
+      getCompactionSettings: () => ({ enabled: true, reserveTokens: 100 }),
+    },
     getContextUsage: () => ({ tokens: 300, contextWindow: 1000, percent: 30 }),
     getActiveToolNames: () => ["read"],
     getAllTools: () => [{ name: "read", description: "Read a file", parameters: {} }],
@@ -15,6 +18,7 @@ function source(overrides: Record<string, unknown> = {}) {
           message: { role: "user" as const, content: "m".repeat(80), timestamp: 1 },
         },
       ],
+      getBranch: () => [],
     },
     resourceLoader: {
       getAgentsFiles: () => ({
@@ -27,7 +31,7 @@ function source(overrides: Record<string, unknown> = {}) {
 }
 
 describe("estimateContextUsage", () => {
-  it("以 Pi 总占用校准来源估算，差额归入其他，剩余归入空闲", () => {
+  it("以 Pi 总占用等比校准各分类，分类之和等于总占用，剩余归入空闲", () => {
     const usage = estimateContextUsage(source())
     const { idle, ...usedSegments } = usage.segments
 
@@ -42,7 +46,80 @@ describe("estimateContextUsage", () => {
     expect(usage.segments.conversation).toBeGreaterThan(0)
     expect(usage.segments.skills).toBe(0)
     expect(usage.segments.toolResults).toBe(0)
+    expect(usage.segments.summary).toBe(0)
     expect(usage.tokens).toBeUndefined()
+    expect(usage.reserveTokens).toBe(100)
+    expect(usage.autoCompact).toBe(true)
+    expect(usage.lastCompaction).toBeUndefined()
+    expect("other" in usage.segments).toBe(false)
+  })
+
+  it("估算偏低时各分类按同一比例放大，不另立差额分类", () => {
+    const low = estimateContextUsage(
+      source({ getContextUsage: () => ({ tokens: 300, contextWindow: 1000, percent: 30 }) }),
+    )
+    const exact = estimateContextUsage(source({ getContextUsage: () => undefined }))
+    const ratio = low.used / exact.used
+
+    expect(ratio).toBeGreaterThan(1)
+    expect(low.segments.systemPrompt).toBeCloseTo(exact.segments.systemPrompt * ratio, -1)
+    expect(low.segments.conversation).toBeCloseTo(exact.segments.conversation * ratio, -1)
+  })
+
+  it("压缩摘要单列为摘要分类，并带出当前分支最后一次压缩", () => {
+    const usage = estimateContextUsage(
+      source({
+        getContextUsage: () => undefined,
+        sessionManager: {
+          buildContextEntries: () => [
+            { type: "compaction", summary: "x".repeat(400), tokensBefore: 9000 },
+            { type: "message", message: { role: "user", content: "m".repeat(40) } },
+          ],
+          getBranch: () => [
+            {
+              type: "compaction",
+              summary: "old",
+              tokensBefore: 5000,
+              timestamp: "2026-12-01T00:00:00Z",
+            },
+            {
+              type: "compaction",
+              summary: "x".repeat(400),
+              tokensBefore: 9000,
+              timestamp: "2026-12-13T08:00:00Z",
+            },
+          ],
+        },
+      }),
+      "summary",
+    )
+
+    expect(usage.segments.summary).toBe(100)
+    expect(usage.segments.conversation).toBe(10)
+    expect(usage.lastCompaction).toEqual({
+      tokensBefore: 9000,
+      summaryTokens: 100,
+      at: Date.parse("2026-12-13T08:00:00Z"),
+    })
+    expect(usage.preview?.content).toContain("## 压缩")
+  })
+
+  it("预留与自动压缩开关取当前模型生效的压缩设置", () => {
+    const seen: unknown[] = []
+    const usage = estimateContextUsage(
+      source({
+        settingsManager: {
+          getCompactionSettings: (model?: unknown) => {
+            seen.push(model)
+            return { enabled: false, reserveTokens: 65536 }
+          },
+        },
+      }),
+    )
+
+    expect(seen[0]).toMatchObject({ provider: "p", id: "m" })
+    expect(usage.reserveTokens).toBe(65536)
+    expect(usage.autoCompact).toBe(false)
   })
 
   it("会话累计用量取 Pi 的统计，负值与非法值归零，不混进上下文占用的分段", () => {
@@ -87,10 +164,13 @@ describe("estimateContextUsage", () => {
       },
       { name: "mcp__docs__secret", description: "", parameters: {}, exposure: "hidden" },
     ]
-    const builtinOnly = estimateContextUsage(source({ getAllTools: () => tools }))
+    const builtinOnly = estimateContextUsage(
+      source({ getAllTools: () => tools, getContextUsage: () => undefined }),
+    )
     const usage = estimateContextUsage(
       source({
         getAllTools: () => tools,
+        getContextUsage: () => undefined,
         getActiveToolNames: () => ["read", "mcp__docs__search"],
       }),
       "mcpTools",
@@ -134,7 +214,7 @@ describe("estimateContextUsage", () => {
     const usage = estimateContextUsage(
       source({
         getContextUsage: () => undefined,
-        sessionManager: { buildContextEntries: () => entries },
+        sessionManager: { buildContextEntries: () => entries, getBranch: () => [] },
       }),
       "mcpTools",
     )
@@ -147,7 +227,7 @@ describe("estimateContextUsage", () => {
     expect(usage.preview?.content).not.toContain("ALL_TOOLS")
   })
 
-  it("预算只剩 1 token 时工具结果与 MCP 同时向上取整也不会超预算", () => {
+  it("总占用远小于估算时按最大余数分配，分类之和仍等于总占用且不出现负数", () => {
     const toolResult = (id: string, name: string) => ({
       type: "message",
       message: {
@@ -165,6 +245,7 @@ describe("estimateContextUsage", () => {
         getAllTools: () => [],
         sessionManager: {
           buildContextEntries: () => [toolResult("a", "read"), toolResult("b", "mcp__docs")],
+          getBranch: () => [],
         },
         resourceLoader: {
           getAgentsFiles: () => ({ agentsFiles: [] }),
@@ -175,8 +256,8 @@ describe("estimateContextUsage", () => {
     const { idle, ...usedSegments } = usage.segments
 
     expect(usage.used).toBe(1)
-    expect(usage.segments.toolResults).toBe(1)
-    expect(usage.segments.mcpTools).toBe(0)
+    expect(usage.segments.toolResults + usage.segments.mcpTools).toBe(1)
+    expect(Object.values(usedSegments).every((value) => Number(value) >= 0)).toBe(true)
     expect(usage.segments.conversation).toBe(0)
     expect(Object.values(usedSegments).reduce((sum: number, value) => sum + Number(value), 0)).toBe(
       usage.used,

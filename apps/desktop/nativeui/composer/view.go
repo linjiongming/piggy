@@ -30,6 +30,7 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 			viewSingleLinePill(ts, st, hub, act)
 		})
 	})
+	viewContextPreview(ts, st, hub)
 }
 
 func viewSingleLinePill(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
@@ -65,6 +66,7 @@ func viewSingleLinePill(ts *theme.ThemeState, st *State, hub *session.Hub, act A
 				st.SingleLineWidth = w
 			}
 		})
+		viewContextRing(ts, st, hub)
 		viewModelPicker(ts, st, hub)
 		viewActionButtons(st, hub)
 	})
@@ -172,6 +174,7 @@ func viewMultilineCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 		ui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Align(s.Center)).Children(func() {
 			viewAttachButton(st, act)
 			ui.Spacer()
+			viewContextRing(ts, st, hub)
 			viewModelPicker(ts, st, hub)
 			viewActionButtons(st, hub)
 		})

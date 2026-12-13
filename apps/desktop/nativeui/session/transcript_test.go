@@ -736,6 +736,10 @@ func (c *stubCreateClient) ContextUsage(_ context.Context, _ string) (*gateway.C
 	return nil, nil
 }
 
+func (c *stubCreateClient) ContextPreview(_ context.Context, _, _ string) (*gateway.ContextUsagePreview, error) {
+	return nil, nil
+}
+
 func TestCreateSessionDoesNotDetachOnEarlySnapshotAndRetriesOnNotAttached(t *testing.T) {
 	var notices []string
 	var mu sync.Mutex

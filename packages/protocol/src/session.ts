@@ -41,6 +41,7 @@ export type ContextPreviewKey =
   | "tools"
   | "mcpTools"
   | "toolResults"
+  | "summary"
   | "conversation"
 
 export interface ContextUsagePreview {
@@ -58,9 +59,18 @@ export interface ContextUsageTokens {
   cost: number
 }
 
+export interface ContextCompactionView {
+  tokensBefore: number
+  summaryTokens: number
+  at: number
+}
+
 export interface ContextUsageEstimate {
   used: number
   window: number
+  reserveTokens: number
+  autoCompact: boolean
+  lastCompaction?: ContextCompactionView
   /** 模型可用的 MCP 工具数，含按需加载、不占上下文的 */
   mcpToolCount: number
   tokens?: ContextUsageTokens
@@ -71,8 +81,8 @@ export interface ContextUsageEstimate {
     tools: number
     mcpTools: number
     toolResults: number
+    summary: number
     conversation: number
-    other: number
     idle: number
   }
   preview?: ContextUsagePreview

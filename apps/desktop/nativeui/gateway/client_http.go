@@ -238,6 +238,15 @@ func (c *WSGatewayClient) ContextUsage(ctx context.Context, sessionID string) (*
 	return resp.Usage, nil
 }
 
+func (c *WSGatewayClient) ContextPreview(ctx context.Context, sessionID, key string) (*ContextUsagePreview, error) {
+	var resp ContextUsageResponse
+	path := "/api/v1/platform/context-usage?sessionId=" + url.QueryEscape(sessionID) + "&preview=" + url.QueryEscape(key)
+	if err := c.DoJSON(ctx, http.MethodGet, path, nil, &resp); err != nil {
+		return nil, err
+	}
+	return resp.Preview, nil
+}
+
 func (c *WSGatewayClient) SearchFiles(ctx context.Context, cwd, query string) ([]FileSearchEntry, error) {
 	var resp FileSearchResponse
 	path := fmt.Sprintf("/api/v1/platform/files?cwd=%s&q=%s", url.QueryEscape(cwd), url.QueryEscape(query))

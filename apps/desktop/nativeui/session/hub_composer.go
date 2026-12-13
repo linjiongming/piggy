@@ -57,6 +57,19 @@ func (h *Hub) RefreshContextUsage(sessionID string) {
 	}()
 }
 
+func (h *Hub) LoadContextPreview(key string, done func(*gateway.ContextUsagePreview, error)) {
+	if h.Client == nil || h.ActiveSessionID == "" {
+		return
+	}
+	sessionID := h.ActiveSessionID
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		preview, err := h.Client.ContextPreview(ctx, sessionID, key)
+		h.RunUI(func() { done(preview, err) })
+	}()
+}
+
 func (h *Hub) LoadFullToolOutput(itemID string) {
 	if h.Client == nil || h.ActiveSessionID == "" || itemID == "" {
 		return

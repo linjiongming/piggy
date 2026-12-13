@@ -1,5 +1,6 @@
 import { estimateTokens, formatSkillsForPrompt, type Skill } from "@earendil-works/pi-coding-agent"
 import type {
+  ContextCompactionView,
   ContextPreviewKey,
   ContextUsageEstimate,
   ContextUsagePreview,
@@ -13,6 +14,7 @@ export const CONTEXT_PREVIEW_KEYS = [
   "tools",
   "mcpTools",
   "toolResults",
+  "summary",
   "conversation",
 ] as const satisfies readonly ContextPreviewKey[]
 const PREVIEW_META: Record<ContextPreviewKey, { title: string; empty: string }> = {
@@ -22,12 +24,13 @@ const PREVIEW_META: Record<ContextPreviewKey, { title: string; empty: string }> 
   tools: { title: "工具定义", empty: "没有启用的工具定义。" },
   mcpTools: { title: "MCP 工具", empty: "没有注册的 MCP 工具。" },
   toolResults: { title: "工具结果", empty: "当前上下文没有工具结果。" },
+  summary: { title: "摘要", empty: "当前上下文没有压缩摘要。" },
   conversation: { title: "消息", empty: "没有消息。" },
 }
 
 interface ContextUsageSource {
   systemPrompt: string
-  model: { contextWindow?: number } | undefined
+  model: { contextWindow?: number; provider: string; id: string } | undefined
   getContextUsage():
     | { tokens: number | null; contextWindow: number; percent: number | null }
     | undefined
@@ -40,7 +43,13 @@ interface ContextUsageSource {
     exposure?: string
     namespace?: { name: string; description?: string }
   }>
-  sessionManager: { buildContextEntries(): unknown[] }
+  settingsManager: {
+    getCompactionSettings(model?: { provider: string; id: string }): {
+      enabled: boolean
+      reserveTokens: number
+    }
+  }
+  sessionManager: { buildContextEntries(): unknown[]; getBranch(): unknown[] }
   resourceLoader: {
     getAgentsFiles(): { agentsFiles: Array<{ path: string; content: string }> }
     getSkills(): { skills: Skill[] }
@@ -163,19 +172,24 @@ function walkEntries(
   preview: ContextPreviewKey | undefined,
 ): {
   toolResults: number
+  summary: number
   conversation: number
   mcpCalls: number
   toolChunks: string[]
+  summaryChunks: string[]
   contextChunks: string[]
   mcpChunks: string[]
 } {
   let toolResults = 0
+  let summary = 0
   let conversation = 0
   let mcpCalls = 0
   const toolChunks: string[] = []
+  const summaryChunks: string[] = []
   const contextChunks: string[] = []
   const mcpChunks: string[] = []
   const wantTools = preview === "toolResults"
+  const wantSummary = preview === "summary"
   const wantContext = preview === "conversation"
   const wantMcp = preview === "mcpTools"
   const mcpCallIds = mcpScriptCallIds(entries)
@@ -266,11 +280,11 @@ function walkEntries(
           )
         }
       } else if (message.role === "branchSummary" || message.role === "compactionSummary") {
-        conversation += countMessage(message)
+        summary += countMessage(message)
 
-        if (wantContext) {
+        if (wantSummary) {
           const title = message.role === "compactionSummary" ? "压缩" : "分支摘要"
-          contextChunks.push(`## ${title}\n\n${previewValue(message.summary)}`)
+          summaryChunks.push(`## ${title}\n\n${previewValue(message.summary)}`)
         }
       } else {
         conversation += countMessage(message)
@@ -282,10 +296,10 @@ function walkEntries(
         }
       }
     } else if (entry.type === "compaction" || entry.type === "branch_summary") {
-      conversation += estimateText(entry.summary)
+      summary += estimateText(entry.summary)
 
-      if (wantContext && entry.summary) {
-        contextChunks.push(
+      if (wantSummary && entry.summary) {
+        summaryChunks.push(
           `## ${entry.type === "compaction" ? "压缩" : "分支摘要"}\n\n${entry.summary}`,
         )
       }
@@ -298,7 +312,16 @@ function walkEntries(
     }
   }
 
-  return { toolResults, conversation, mcpCalls, toolChunks, contextChunks, mcpChunks }
+  return {
+    toolResults,
+    summary,
+    conversation,
+    mcpCalls,
+    toolChunks,
+    summaryChunks,
+    contextChunks,
+    mcpChunks,
+  }
 }
 
 function mcpScriptCallIds(entries: unknown[]): Set<string> {
@@ -319,22 +342,49 @@ function mcpScriptCallIds(entries: unknown[]): Set<string> {
   return ids
 }
 
-type VariableTokens = { toolResults: number; conversation: number; mcpCalls: number }
+type Segments = Omit<ContextUsageEstimate["segments"], "idle">
 
-function capVariable(raw: VariableTokens, budget: number): VariableTokens {
-  const estimated = raw.toolResults + raw.conversation + raw.mcpCalls
-  const counts = {
-    toolResults: raw.toolResults,
-    conversation: raw.conversation,
-    mcpCalls: raw.mcpCalls,
+function calibrate(raw: Segments, used: number): Segments {
+  const keys = Object.keys(raw) as Array<keyof Segments>
+  const known = keys.reduce((sum, key) => sum + raw[key], 0)
+
+  if (known === 0) return { ...raw, conversation: used }
+  const scaled = keys.map((key) => ({ key, exact: (raw[key] / known) * used }))
+  const out = Object.fromEntries(
+    scaled.map(({ key, exact }) => [key, Math.floor(exact)]),
+  ) as Segments
+  let rest = used - keys.reduce((sum, key) => sum + out[key], 0)
+
+  for (const { key } of [...scaled].sort(
+    (a, b) => b.exact - Math.floor(b.exact) - (a.exact - Math.floor(a.exact)),
+  )) {
+    if (rest <= 0) break
+    out[key] += 1
+    rest -= 1
   }
 
-  if (estimated <= budget || estimated === 0) return counts
+  return out
+}
 
-  if (budget === 0) return { toolResults: 0, conversation: 0, mcpCalls: 0 }
-  const toolResults = Math.round((raw.toolResults / estimated) * budget)
-  const mcpCalls = Math.min(Math.round((raw.mcpCalls / estimated) * budget), budget - toolResults)
-  return { toolResults, mcpCalls, conversation: budget - toolResults - mcpCalls }
+function lastCompaction(entries: unknown[]): ContextCompactionView | undefined {
+  for (let i = entries.length - 1; i >= 0; i--) {
+    const entry = entries[i] as {
+      type?: string
+      summary?: string
+      tokensBefore?: number
+      timestamp?: string
+    }
+
+    if (entry.type !== "compaction") continue
+    const at = Date.parse(entry.timestamp ?? "")
+    return {
+      tokensBefore: Math.max(0, Math.round(entry.tokensBefore ?? 0)),
+      summaryTokens: estimateText(entry.summary),
+      at: Number.isFinite(at) ? at : 0,
+    }
+  }
+
+  return undefined
 }
 
 function sessionTokens(source: ContextUsageSource): ContextUsageTokens | undefined {
@@ -397,38 +447,32 @@ export function estimateContextUsage(
   const mcpTools = collectTools(source, previewKey === "mcpTools", true)
   const onDemandMcp = collectOnDemandMcp(source, previewKey === "mcpTools")
   const walked = walkEntries(source.sessionManager.buildContextEntries(), previewKey)
-  const known =
-    systemPrompt +
-    memory +
-    skills +
-    tools.tokens +
-    mcpTools.tokens +
-    walked.toolResults +
-    walked.conversation +
-    walked.mcpCalls
+  const raw: Segments = {
+    systemPrompt,
+    memory,
+    skills,
+    tools: tools.tokens,
+    mcpTools: mcpTools.tokens + walked.mcpCalls,
+    toolResults: walked.toolResults,
+    summary: walked.summary,
+    conversation: walked.conversation,
+  }
+  const known = Object.values(raw).reduce((sum, value) => sum + value, 0)
   const reported = source.getContextUsage()
   const window = Math.max(0, reported?.contextWindow ?? source.model?.contextWindow ?? 0)
-  const fixed = systemPrompt + memory + skills + tools.tokens + mcpTools.tokens
-  const used = Math.max(resolveUsedTokens(reported, known, window), fixed)
-  const fitted = capVariable(walked, Math.max(0, used - fixed))
-  const attributed = fixed + fitted.toolResults + fitted.conversation + fitted.mcpCalls
+  const used = resolveUsedTokens(reported, known, window)
+  const compaction = source.settingsManager.getCompactionSettings(source.model)
+  const compacted = lastCompaction(source.sessionManager.getBranch())
   const tokens = sessionTokens(source)
   const estimate: ContextUsageEstimate = {
     used,
     window,
+    reserveTokens: Math.max(0, Math.round(compaction.reserveTokens)),
+    autoCompact: compaction.enabled,
+    ...(compacted ? { lastCompaction: compacted } : {}),
     mcpToolCount: onDemandMcp.count,
     ...(tokens ? { tokens } : {}),
-    segments: {
-      systemPrompt,
-      memory,
-      skills,
-      tools: tools.tokens,
-      mcpTools: mcpTools.tokens + fitted.mcpCalls,
-      toolResults: fitted.toolResults,
-      conversation: fitted.conversation,
-      other: Math.max(0, used - attributed),
-      idle: Math.max(0, window - used),
-    },
+    segments: { ...calibrate(raw, used), idle: Math.max(0, window - used) },
   }
 
   if (!previewKey) return estimate
@@ -450,6 +494,8 @@ export function estimateContextUsage(
                 ])
               : previewKey === "toolResults"
                 ? finishPreview("toolResults", walked.toolChunks)
-                : finishPreview("conversation", walked.contextChunks)
+                : previewKey === "summary"
+                  ? finishPreview("summary", walked.summaryChunks)
+                  : finishPreview("conversation", walked.contextChunks)
   return { ...estimate, preview }
 }

@@ -256,7 +256,7 @@ func retrySession() *labSession {
 func compactingSession() *labSession {
 	return &labSession{
 		meta:     meta("s-compact", "自动压缩中", labCwdMain, 5),
-		phase:    "compacting",
+		phase:    "compaction",
 		activity: &gateway.SessionActivity{Kind: "compaction", Reason: "上下文接近上限（92%）"},
 		history: []gateway.TranscriptItem{
 			userAt("cp-u1", ts(45), "把所有测试跑一遍"),
@@ -503,6 +503,9 @@ func fullWorld() labWorld {
 			retryRecoveredSession(),
 			retryFailedSession(),
 			compactingSession(),
+			contextNearSession(),
+			contextOverSession(),
+			contextAutoOffSession(),
 			tasksSession(),
 			childSession(),
 			forkSession(),
@@ -544,4 +547,70 @@ func labKeybindings() gateway.KeybindingsView {
 		defaults[i].Keys = defaults[i].Defaults
 	}
 	return gateway.KeybindingsView{File: `C:\Users\lab\.piggy\keybindings.json`, Bindings: defaults}
+}
+
+func labUsage(used, window, reserve int, auto bool, last *gateway.ContextCompaction, seg gateway.ContextUsageSegments) *gateway.ContextUsageEstimate {
+	seg.Idle = max(0, window-used)
+	return &gateway.ContextUsageEstimate{
+		Used: used, Window: window, ReserveTokens: reserve, AutoCompact: auto, LastCompaction: last,
+		Tokens:   &gateway.ContextUsageTokens{Input: used / 3, Output: used / 20, CacheRead: used * 2, CacheWrite: used / 8, Total: used, Cost: float64(used) / 1e6 * 3},
+		Segments: &seg,
+	}
+}
+
+func contextNearSession() *labSession {
+	return &labSession{
+		meta: meta("s-ctx-near", "上下文接近压缩线", labCwdMain, 7),
+		history: []gateway.TranscriptItem{
+			userAt("cn-u1", ts(50), "把 gateway 的估算改成按上报值校准"),
+			assistantAt("cn-a1", ts(51), text("已改为等比校准，分类之和与上报值一致。")),
+		},
+		usage: labUsage(165000, 200000, 16384, true, nil, gateway.ContextUsageSegments{
+			SystemPrompt: 4100, Memory: 7100, Skills: 3000, Tools: 10600, McpTools: 16500,
+			ToolResults: 73200, Conversation: 50500,
+		}),
+	}
+}
+
+func contextOverSession() *labSession {
+	return &labSession{
+		meta: meta("s-ctx-over", "压缩后仍超过压缩线", labCwdMain, 8),
+		history: []gateway.TranscriptItem{
+			userAt("co-u1", ts(52), "继续排查 MCP 工具加载"),
+			systemAt("co-e1", ts(53), gateway.SystemEvent{Kind: "compaction", TokensBefore: 198000}),
+			assistantAt("co-a1", ts(54), text("MCP 工具定义本身就占了一半窗口。")),
+		},
+		usage: labUsage(186900, 200000, 16384, true,
+			&gateway.ContextCompaction{TokensBefore: 198000, SummaryTokens: 12000, At: time.Now().Add(-time.Minute).UnixMilli()},
+			gateway.ContextUsageSegments{
+				SystemPrompt: 3400, Memory: 40000, Skills: 2500, Tools: 9000, McpTools: 100000,
+				ToolResults: 9000, Summary: 12000, Conversation: 11000,
+			}),
+	}
+}
+
+func contextAutoOffSession() *labSession {
+	return &labSession{
+		meta: meta("s-ctx-off", "自动压缩已关闭", labCwdMain, 9),
+		history: []gateway.TranscriptItem{
+			userAt("cf-u1", ts(55), "整理一下发布清单"),
+			assistantAt("cf-a1", ts(56), text("发布清单已整理。")),
+		},
+		usage: labUsage(120000, 200000, 16384, false,
+			&gateway.ContextCompaction{TokensBefore: 150000, SummaryTokens: 9000, At: time.Now().Add(-3 * time.Hour).UnixMilli()},
+			gateway.ContextUsageSegments{
+				SystemPrompt: 3900, Memory: 6900, Skills: 2900, Tools: 10300, McpTools: 16000,
+				ToolResults: 41000, Summary: 9000, Conversation: 30000,
+			}),
+	}
+}
+
+func labContextPreview(key string) string {
+	switch key {
+	case "tools":
+		return "## 定义：read\n\n```json\n{\n  \"name\": \"read\",\n  \"description\": \"Read a file from disk\"\n}\n```"
+	case "summary":
+		return "## 压缩\n\n### Goal\n\n- 让上下文用量各分类之和与模型上报的 used 一致。"
+	}
+	return "## " + key + "\n\n" + strings.Repeat("示例内容。", 40)
 }

@@ -26,6 +26,17 @@ var (
 	TooltipBorder = s.LightDark(s.Hex("#E2E4EB"), s.Hex("#2F323E"))
 	TooltipShadow = s.LightDark(s.RGBA(0, 0, 0, 0.08), s.RGBA(0, 0, 0, 0.30))
 
+	ContextSystemPrompt = s.LightDark(s.Hex("#9333EA"), s.Hex("#A855F7"))
+	ContextMemory       = s.LightDark(s.Hex("#059669"), s.Hex("#10B981"))
+	ContextSkills       = s.LightDark(s.Hex("#65A30D"), s.Hex("#84CC16"))
+	ContextTools        = s.LightDark(s.Hex("#EA580C"), s.Hex("#F97316"))
+	ContextMcpTools     = s.LightDark(s.Hex("#DB2777"), s.Hex("#EC4899"))
+	ContextToolResults  = s.LightDark(s.Hex("#CA8A04"), s.Hex("#EAB308"))
+	ContextSummary      = s.LightDark(s.Hex("#94A3B8"), s.Hex("#52617A"))
+	ContextConversation = s.LightDark(s.Hex("#3B82F6"), s.Hex("#4FA8F5"))
+	ContextFreeCell     = s.LightDark(s.Hex("#ECEEF2"), s.Hex("#23262F"))
+	ContextReserveCell  = s.LightDark(s.Hex("#C4C9D4"), s.Hex("#3A3E4A"))
+
 	BtnControl        = s.LightDark(s.Hex("#FFFFFF"), s.Hex("#404047"))
 	BtnControlHover   = s.LightDark(s.Hex("#F7F7F9"), s.Hex("#4A4A52"))
 	BtnControlPressed = BtnControl.Mix(s.Hex("#000000"), 0.08)

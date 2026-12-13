@@ -28,6 +28,7 @@ type labSession struct {
 	revision   int
 	abort      chan struct{}
 	queue      []gateway.QueuedMessage
+	usage      *gateway.ContextUsageEstimate
 }
 
 type labWorld struct {
@@ -253,16 +254,21 @@ func (c *labClient) PatchPreferences(_ context.Context, patch map[string]any) (*
 	return &p, nil
 }
 
-func (c *labClient) ContextUsage(context.Context, string) (*gateway.ContextUsageEstimate, error) {
-	return &gateway.ContextUsageEstimate{
-		Used:   58200,
-		Window: 200000,
-		Tokens: &gateway.ContextUsageTokens{Input: 41000, Output: 9800, CacheRead: 7400, Total: 58200, Cost: 0.42},
-		Segments: &gateway.ContextUsageSegments{
-			SystemPrompt: 6200, Memory: 1800, Skills: 2400, Tools: 9100, McpTools: 3200,
-			ToolResults: 14500, Conversation: 21000, Other: 0, Idle: 141800,
-		},
-	}, nil
+func (c *labClient) ContextUsage(_ context.Context, id string) (*gateway.ContextUsageEstimate, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if sess := c.byID[id]; sess != nil && sess.usage != nil {
+		u := *sess.usage
+		return &u, nil
+	}
+	return labUsage(58200, 200000, 16384, true, nil, gateway.ContextUsageSegments{
+		SystemPrompt: 6200, Memory: 1800, Skills: 2400, Tools: 9100, McpTools: 3200,
+		ToolResults: 14500, Conversation: 21000,
+	}), nil
+}
+
+func (c *labClient) ContextPreview(_ context.Context, _, key string) (*gateway.ContextUsagePreview, error) {
+	return &gateway.ContextUsagePreview{Key: key, Title: key, Content: labContextPreview(key)}, nil
 }
 
 func (c *labClient) SearchFiles(_ context.Context, _, query string) ([]gateway.FileSearchEntry, error) {

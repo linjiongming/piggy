@@ -276,9 +276,15 @@ type ContextUsageSegments struct {
 	Tools        int `json:"tools"`
 	McpTools     int `json:"mcpTools"`
 	ToolResults  int `json:"toolResults"`
+	Summary      int `json:"summary"`
 	Conversation int `json:"conversation"`
-	Other        int `json:"other"`
 	Idle         int `json:"idle"`
+}
+
+type ContextCompaction struct {
+	TokensBefore  int   `json:"tokensBefore"`
+	SummaryTokens int   `json:"summaryTokens"`
+	At            int64 `json:"at"`
 }
 
 type ContextUsagePreview struct {
@@ -396,12 +402,15 @@ type TranscriptItemResponse struct {
 }
 
 type ContextUsageEstimate struct {
-	Used         int                   `json:"used"`
-	Window       int                   `json:"window"`
-	McpToolCount int                   `json:"mcpToolCount"`
-	Tokens       *ContextUsageTokens   `json:"tokens,omitempty"`
-	Segments     *ContextUsageSegments `json:"segments,omitempty"`
-	Preview      *ContextUsagePreview  `json:"preview,omitempty"`
+	Used           int                   `json:"used"`
+	Window         int                   `json:"window"`
+	ReserveTokens  int                   `json:"reserveTokens"`
+	AutoCompact    bool                  `json:"autoCompact"`
+	LastCompaction *ContextCompaction    `json:"lastCompaction,omitempty"`
+	McpToolCount   int                   `json:"mcpToolCount"`
+	Tokens         *ContextUsageTokens   `json:"tokens,omitempty"`
+	Segments       *ContextUsageSegments `json:"segments,omitempty"`
+	Preview        *ContextUsagePreview  `json:"preview,omitempty"`
 }
 
 type ContextUsageResponse struct {
