@@ -552,8 +552,13 @@ func labKeybindings() gateway.KeybindingsView {
 
 func labUsage(used, window, reserve int, auto bool, last *gateway.ContextCompaction, seg gateway.ContextUsageSegments) *gateway.ContextUsageEstimate {
 	seg.Idle = max(0, window-used)
+	duration, ttft := 9800, 1240
 	return &gateway.ContextUsageEstimate{
 		Used: used, Window: window, ReserveTokens: reserve, AutoCompact: auto, LastCompaction: last,
+		LastResponse: &gateway.ContextResponse{
+			Input: used / 80, Output: 724, CacheRead: used * 95 / 100, CacheWrite: used / 40,
+			DurationMs: &duration, TtftMs: &ttft,
+		},
 		Tokens:   &gateway.ContextUsageTokens{Input: used / 3, Output: used / 20, CacheRead: used * 2, CacheWrite: used / 8, Total: used, Cost: float64(used) / 1e6 * 3},
 		Segments: &seg,
 	}
@@ -590,7 +595,7 @@ func contextOverSession() *labSession {
 }
 
 func contextAutoOffSession() *labSession {
-	return &labSession{
+	sess := &labSession{
 		meta: meta("s-ctx-off", "自动压缩已关闭", labCwdMain, 9),
 		history: []gateway.TranscriptItem{
 			userAt("cf-u1", ts(55), "整理一下发布清单"),
@@ -602,6 +607,8 @@ func contextAutoOffSession() *labSession {
 				ToolResults: 41000, Summary: 9000, Conversation: 30000,
 			}),
 	}
+	sess.usage.LastResponse.TtftMs = nil
+	return sess
 }
 
 func contextFreedSession() *labSession {

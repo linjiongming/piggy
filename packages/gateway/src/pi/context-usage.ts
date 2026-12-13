@@ -1,6 +1,7 @@
 import { estimateTokens, formatSkillsForPrompt, type Skill } from "@earendil-works/pi-coding-agent"
 import type {
   ContextCompactionView,
+  ContextResponseView,
   ContextPreviewKey,
   ContextUsageEstimate,
   ContextUsagePreview,
@@ -378,6 +379,47 @@ function lastCompaction(entries: unknown[]): ContextCompactionView | undefined {
   return undefined
 }
 
+type ResponseEntry = {
+  type?: string
+  message?: {
+    role?: string
+    timestamp?: number
+    durationMs?: number
+    usage?: { input?: number; output?: number; cacheRead?: number; cacheWrite?: number }
+  }
+}
+
+function lastResponse(
+  entries: unknown[],
+  firstTokenMs?: (timestamp: number) => number | undefined,
+): ContextResponseView | undefined {
+  const count = (value: number | undefined) =>
+    Number.isFinite(value) ? Math.max(0, Math.round(value as number)) : 0
+
+  for (let i = entries.length - 1; i >= 0; i--) {
+    const { type, message } = entries[i] as ResponseEntry
+
+    if (type !== "message" || message?.role !== "assistant" || !message.usage) continue
+    const { usage, timestamp, durationMs } = message
+    const view: ContextResponseView = {
+      input: count(usage.input),
+      output: count(usage.output),
+      cacheRead: count(usage.cacheRead),
+      cacheWrite: count(usage.cacheWrite),
+    }
+
+    if (view.input + view.output + view.cacheRead + view.cacheWrite === 0) continue
+    const ttft = typeof timestamp === "number" ? firstTokenMs?.(timestamp) : undefined
+
+    if (Number.isFinite(durationMs)) view.durationMs = count(durationMs)
+
+    if (ttft !== undefined) view.ttftMs = count(ttft)
+    return view
+  }
+
+  return undefined
+}
+
 function sessionTokens(source: ContextUsageSource): ContextUsageTokens | undefined {
   const stats = source.getSessionStats?.()
 
@@ -419,6 +461,7 @@ export function resolveUsedTokens(
 export function estimateContextUsage(
   source: ContextUsageSource,
   previewKey?: ContextPreviewKey,
+  firstTokenMs?: (timestamp: number) => number | undefined,
 ): ContextUsageEstimate {
   const prompt = source.systemPrompt
   let memory = 0
@@ -453,7 +496,9 @@ export function estimateContextUsage(
   const window = Math.max(0, reported?.contextWindow ?? source.model?.contextWindow ?? 0)
   const used = resolveUsedTokens(reported, known, window)
   const compaction = source.settingsManager.getCompactionSettings(source.model)
-  const compacted = lastCompaction(source.sessionManager.getBranch())
+  const branch = source.sessionManager.getBranch()
+  const compacted = lastCompaction(branch)
+  const response = lastResponse(branch, firstTokenMs)
   const tokens = sessionTokens(source)
   const estimate: ContextUsageEstimate = {
     used,
@@ -461,6 +506,7 @@ export function estimateContextUsage(
     reserveTokens: Math.max(0, Math.round(compaction.reserveTokens)),
     autoCompact: compaction.enabled,
     ...(compacted ? { lastCompaction: compacted } : {}),
+    ...(response ? { lastResponse: response } : {}),
     mcpToolCount: onDemandMcp.count,
     ...(tokens ? { tokens } : {}),
     segments: { ...calibrate(raw, used), idle: Math.max(0, window - used) },

@@ -44,9 +44,13 @@ func contextGroups(u *gateway.ContextUsageEstimate) []contextGroup {
 		g = *u.Segments
 	}
 	return []contextGroup{
-		{"system", locales.ContextGroupSystem(), theme.ContextSystem, []contextPart{
+		{"systemPrompt", locales.ContextSegSystemPrompt(), theme.ContextPrompt, []contextPart{
 			{"systemPrompt", locales.ContextSegSystemPrompt(), g.SystemPrompt},
+		}},
+		{"tools", locales.ContextSegTools(), theme.ContextTools, []contextPart{
 			{"tools", locales.ContextSegTools(), g.Tools},
+		}},
+		{"memory", locales.ContextSegMemory(), theme.ContextMemory, []contextPart{
 			{"memory", locales.ContextSegMemory(), g.Memory},
 		}},
 		{"mcp", locales.ContextGroupMcp(), theme.ContextMcp, []contextPart{
@@ -82,6 +86,24 @@ func contextFree(u *gateway.ContextUsageEstimate) int {
 
 func contextReserved(u *gateway.ContextUsageEstimate) int {
 	return min(u.ReserveTokens, max(0, u.Window-u.Used))
+}
+
+func contextCacheHit(r *gateway.ContextResponse) string {
+	return formatShare(r.CacheRead, r.Input+r.CacheRead+r.CacheWrite)
+}
+
+func contextTTFT(r *gateway.ContextResponse) string {
+	if r.TtftMs == nil {
+		return "—"
+	}
+	return fmt.Sprintf("%.1fs", float64(*r.TtftMs)/1000)
+}
+
+func contextTPS(r *gateway.ContextResponse) string {
+	if r.TtftMs == nil || r.DurationMs == nil || *r.DurationMs <= *r.TtftMs || r.Output <= 0 {
+		return "—"
+	}
+	return fmt.Sprintf("%.0f", float64(r.Output)/(float64(*r.DurationMs-*r.TtftMs)/1000))
 }
 
 func contextLevelColor(u *gateway.ContextUsageEstimate) s.Color {

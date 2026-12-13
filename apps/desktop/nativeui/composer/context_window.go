@@ -1,6 +1,7 @@
 package composer
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/egoist/mygo/plugins/loading"
@@ -16,8 +17,56 @@ import (
 var contextRingTx = &ui.Transition{Animation: ui.Snappy, Pose: true}
 
 func contextSummary(u *gateway.ContextUsageEstimate) string {
-	return locales.ContextTitle() + " " + formatShare(u.Used, u.Window) + " · " +
+	text := locales.ContextTitle() + " " + formatShare(u.Used, u.Window) + " · " +
 		locales.ContextOf(formatTokens(u.Used), formatTokens(u.Window))
+	if r := u.LastResponse; r != nil {
+		text += "\n" + locales.ContextFirstToken() + " " + contextTTFT(r) + " · " + contextTPS(r) + " tok/s · " +
+			locales.ContextCacheHit() + " " + contextCacheHit(r)
+	}
+	return text
+}
+
+func viewContextTip(ts *theme.ThemeState, st *State, tip ui.Element) {
+	size := func() float32 { return ts.FontPx(12.5) }
+	tip.Style(
+		s.Padding(6, 10),
+		s.Gap(3),
+		s.Radius(8),
+		s.Background(theme.TooltipBg),
+		s.BorderWidth(1),
+		s.BorderColor(theme.TooltipBorder),
+		s.Shadow(s.BoxShadow{Y: 4, Blur: 12, Color: theme.TooltipShadow}),
+	)
+	u := st.ContextUsageSig.Peek()
+	if u == nil {
+		return
+	}
+	muted := func(v string) { ui.Text(v).Style(s.FontSize(size), s.TextColor(s.Palette.TextMuted), s.MaxLines(1)) }
+	strong := func(v string, weight int) { ui.Text(v).Style(s.FontSize(size), s.FontWeight(weight), s.MaxLines(1)) }
+	dot := func() {
+		ui.Box().Style(s.Width(2), s.Height(2), s.Radius(1), s.Margin(0, 3), s.Background(s.Palette.TextMuted))
+	}
+	row := func(fn func()) { ui.Row().Style(s.Gap(5), s.Align(s.Center)).Children(fn) }
+	row(func() {
+		muted(locales.ContextTitle())
+		strong(formatShare(u.Used, u.Window), 600)
+		dot()
+		muted(locales.ContextOf(formatTokens(u.Used), formatTokens(u.Window)))
+	})
+	r := u.LastResponse
+	if r == nil {
+		return
+	}
+	row(func() {
+		muted(locales.ContextFirstToken())
+		strong(contextTTFT(r), 500)
+		dot()
+		strong(contextTPS(r), 500)
+		muted("tok/s")
+		dot()
+		muted(locales.ContextCacheHit())
+		strong(contextCacheHit(r), 500)
+	})
 }
 
 func viewContextRing(ts *theme.ThemeState, st *State, hub *session.Hub) {
@@ -32,16 +81,10 @@ func viewContextRing(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				}
 				return ""
 			}).
-			Tooltip(func() string {
-				if u := st.ContextUsageSig.Get(); u != nil && !st.ContextOpen.Get() {
-					return contextSummary(u)
-				}
-				return ""
-			}).
 			Style(
-				s.Width(20),
-				s.Height(20),
-				s.Radius(10),
+				s.Width(18),
+				s.Height(18),
+				s.Radius(9),
 				s.NoShrink(true),
 				s.Cursor(s.CursorPointer),
 				ui.Animate(contextRingTx),
@@ -53,6 +96,12 @@ func viewContextRing(ts *theme.ThemeState, st *State, hub *session.Hub) {
 					return 0.85
 				}),
 			)
+		ui.TooltipBase(btn, func() string {
+			if u := st.ContextUsageSig.Get(); u != nil && !st.ContextOpen.Get() {
+				return contextSummary(u)
+			}
+			return ""
+		}, func(tip ui.Element) { viewContextTip(ts, st, tip) })
 		btn.Draw(func(p *ui.Painter, r ui.Rect) {
 			drawContextRing(p, r, st.ContextUsageSig.Peek())
 		})
@@ -67,7 +116,7 @@ func viewContextRing(ts *theme.ThemeState, st *State, hub *session.Hub) {
 		})
 		ui.PopoverBase(btn, st.ContextOpen, func(panel ui.Element) {
 			panel.Style(
-				s.Width(300),
+				s.Width(336),
 				s.Radius(12),
 				s.Background(theme.SurfaceCard),
 				s.BorderWidth(1),
@@ -102,6 +151,10 @@ func viewContextPanel(ts *theme.ThemeState, st *State, hub *session.Hub, panel u
 			})
 			viewContextBar(st)
 			viewContextLegend(ts, st, usage)
+		})
+		ui.Show(func() bool { return usage().Tokens != nil }, func() {
+			ui.Divider()
+			viewContextSession(ts, usage)
 		})
 		ui.Divider()
 		viewContextFooter(ts, st, hub, usage)
@@ -197,6 +250,10 @@ func viewContextLegend(ts *theme.ThemeState, st *State, usage func() *gateway.Co
 		static(theme.ContextFree, locales.ContextSegFree(), func() int { return contextFree(usage()) }),
 		static(theme.ContextReserved, locales.ContextSegReserved(), func() int { return usage().ReserveTokens }),
 	)
+	viewContextPairs(items)
+}
+
+func viewContextPairs(items []func()) {
 	ui.Column().Style(s.Width(s.Fill), s.Gap(7)).Children(func() {
 		for i := 0; i < len(items); i += 2 {
 			pair := items[i:min(i+2, len(items))]
@@ -206,6 +263,41 @@ func viewContextLegend(ts *theme.ThemeState, st *State, usage func() *gateway.Co
 				}
 			})
 		}
+	})
+}
+
+func viewContextSession(ts *theme.ThemeState, usage func() *gateway.ContextUsageEstimate) {
+	size := func() float32 { return ts.FontPx(13) }
+	tokens := func() gateway.ContextUsageTokens {
+		if t := usage().Tokens; t != nil {
+			return *t
+		}
+		return gateway.ContextUsageTokens{}
+	}
+	item := func(label string, value func(t gateway.ContextUsageTokens) int) func() {
+		return func() {
+			ui.Row().Style(s.Grow(1), s.Basis(0), s.MinWidth(0), s.Gap(6), s.Align(s.Center)).Children(func() {
+				ui.Text(label).Style(s.Grow(1), s.MinWidth(0), s.FontSize(size), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
+				ui.Text(func() string { return formatTokens(value(tokens())) }).
+					Style(s.FontSize(size), s.FontWeight(500), s.MaxLines(1)).
+					ContentTransition(ui.ContentTransition{Numeric: true})
+			})
+		}
+	}
+	ui.Column().Style(s.Width(s.Fill), s.Padding(14, 16), s.Gap(10)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Align(s.Center)).Children(func() {
+			ui.Text(locales.ContextSession()).Style(s.FontSize(size), s.TextColor(s.Palette.TextMuted))
+			ui.Spacer()
+			ui.Text(func() string { return fmt.Sprintf("$%.2f", tokens().Cost) }).
+				Style(s.FontSize(size), s.FontWeight(600)).
+				ContentTransition(ui.ContentTransition{Numeric: true})
+		})
+		viewContextPairs([]func(){
+			item(locales.ContextInput(), func(t gateway.ContextUsageTokens) int { return t.Input }),
+			item(locales.ContextOutput(), func(t gateway.ContextUsageTokens) int { return t.Output }),
+			item(locales.ContextCacheRead(), func(t gateway.ContextUsageTokens) int { return t.CacheRead }),
+			item(locales.ContextCacheWrite(), func(t gateway.ContextUsageTokens) int { return t.CacheWrite }),
+		})
 	})
 }
 

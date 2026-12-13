@@ -26,7 +26,9 @@ var (
 	TooltipBorder = s.LightDark(s.Hex("#E2E4EB"), s.Hex("#2F323E"))
 	TooltipShadow = s.LightDark(s.RGBA(0, 0, 0, 0.08), s.RGBA(0, 0, 0, 0.30))
 
-	ContextSystem   = s.LightDark(s.Hex("#7C3AED"), s.Hex("#8B5CF6"))
+	ContextPrompt   = s.LightDark(s.Hex("#7C3AED"), s.Hex("#8B5CF6"))
+	ContextTools    = s.LightDark(s.Hex("#DB2777"), s.Hex("#EC4899"))
+	ContextMemory   = s.LightDark(s.Hex("#CA8A04"), s.Hex("#EAB308"))
 	ContextMcp      = s.LightDark(s.Hex("#059669"), s.Hex("#10B981"))
 	ContextSkills   = s.LightDark(s.Hex("#EA580C"), s.Hex("#F97316"))
 	ContextMessages = s.LightDark(s.Hex("#2563EB"), s.Hex("#3B82F6"))

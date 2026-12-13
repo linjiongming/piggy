@@ -285,6 +285,15 @@ type ContextCompaction struct {
 	TokensBefore int `json:"tokensBefore"`
 }
 
+type ContextResponse struct {
+	Input      int  `json:"input"`
+	Output     int  `json:"output"`
+	CacheRead  int  `json:"cacheRead"`
+	CacheWrite int  `json:"cacheWrite"`
+	DurationMs *int `json:"durationMs,omitempty"`
+	TtftMs     *int `json:"ttftMs,omitempty"`
+}
+
 type ContextUsagePreview struct {
 	Key     string `json:"key"`
 	Title   string `json:"title"`
@@ -405,6 +414,7 @@ type ContextUsageEstimate struct {
 	ReserveTokens  int                   `json:"reserveTokens"`
 	AutoCompact    bool                  `json:"autoCompact"`
 	LastCompaction *ContextCompaction    `json:"lastCompaction,omitempty"`
+	LastResponse   *ContextResponse      `json:"lastResponse,omitempty"`
 	McpToolCount   int                   `json:"mcpToolCount"`
 	Tokens         *ContextUsageTokens   `json:"tokens,omitempty"`
 	Segments       *ContextUsageSegments `json:"segments,omitempty"`

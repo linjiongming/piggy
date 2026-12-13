@@ -100,6 +100,48 @@ describe("estimateContextUsage", () => {
     expect(usage.preview?.content).toContain("## 压缩")
   })
 
+  it("最近响应取当前分支最后一条有用量的 assistant，首字按 timestamp 查询", () => {
+    const usage = estimateContextUsage(
+      source({
+        getContextUsage: () => undefined,
+        sessionManager: {
+          buildContextEntries: () => [],
+          getBranch: () => [
+            {
+              type: "message",
+              message: {
+                role: "assistant",
+                timestamp: 1000,
+                durationMs: 9800.4,
+                usage: { input: 2100, output: 724, cacheRead: 158000, cacheWrite: 4900 },
+              },
+            },
+            {
+              type: "message",
+              message: {
+                role: "assistant",
+                timestamp: 2000,
+                usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+              },
+            },
+            { type: "message", message: { role: "user", content: "hi" } },
+          ],
+        },
+      }),
+      undefined,
+      (timestamp) => (timestamp === 1000 ? 1240 : undefined),
+    )
+
+    expect(usage.lastResponse).toEqual({
+      input: 2100,
+      output: 724,
+      cacheRead: 158000,
+      cacheWrite: 4900,
+      durationMs: 9800,
+      ttftMs: 1240,
+    })
+  })
+
   it("压缩之后已有新消息时不再带出最近一次压缩", () => {
     const usage = estimateContextUsage(
       source({

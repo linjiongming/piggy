@@ -1275,7 +1275,6 @@
   "@contextOf": {
     "placeholders": { "used": { "type": "String" }, "window": { "type": "String" } }
   },
-  "contextGroupSystem": "System",
   "contextGroupMcp": "MCP",
   "contextGroupMessages": "Messages",
   "contextUntilCompact": "{tokens} until auto-compact",
@@ -1286,7 +1285,7 @@
   "@contextFreed": { "placeholders": { "tokens": { "type": "String" } } },
   "contextCompactedDone": "Compacted",
   "contextSegSystemPrompt": "System prompt",
-  "contextSegMemory": "Memory files",
+  "contextSegMemory": "Memory",
   "contextSegSkills": "Skills",
   "contextSegTools": "Built-in tools",
   "contextSegMcpTools": "MCP tools",
@@ -1296,6 +1295,13 @@
   "contextSegFree": "Free",
   "contextSegReserved": "Reserved",
   "contextCompacting": "Compacting…",
+  "contextSession": "Session",
+  "contextInput": "Input",
+  "contextOutput": "Output",
+  "contextCacheRead": "Cache read",
+  "contextCacheWrite": "Cache write",
+  "contextFirstToken": "First token",
+  "contextCacheHit": "Cache hit",
   "contextCompactNow": "Compact now",
   "contextPreviewLoading": "Loading…",
   "contextPreviewFailed": "Couldn't load: {error}"

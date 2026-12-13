@@ -96,6 +96,7 @@ export class PiHostSession implements SessionRuntime {
   private pendingProgress: StreamingProgress[] = []
   private pendingUpdateTimer: ReturnType<typeof setTimeout> | undefined
   private tasks: Task[] = []
+  private firstTokens = new Map<number, number>()
   private readonly unsubscribeTasks: (() => void) | undefined
   private readonly appendCheck: ExternalAppendCheck
   private readonly queue: MessageQueue
@@ -169,7 +170,9 @@ export class PiHostSession implements SessionRuntime {
   }
 
   contextUsage(previewKey?: ContextPreviewKey) {
-    return estimateContextUsage(this.session, previewKey)
+    return estimateContextUsage(this.session, previewKey, (timestamp) =>
+      this.firstTokens.get(timestamp),
+    )
   }
 
   get cwd(): string {
@@ -483,6 +486,7 @@ export class PiHostSession implements SessionRuntime {
 
   private handleEvent(event: AgentSessionEvent): void {
     this.trackActivity(event)
+    this.trackFirstToken(event)
     const progress = this.projection.progress(event)
 
     if (event.type === "message_end") {
@@ -504,6 +508,19 @@ export class PiHostSession implements SessionRuntime {
     if (QUEUE_EVENTS.has(event.type)) this.queue.poke()
 
     if (!SNAPSHOT_SKIP_EVENTS.has(event.type)) this.broadcastSnapshot()
+  }
+
+  private trackFirstToken(event: AgentSessionEvent): void {
+    if (event.type !== "message_update" || event.message.role !== "assistant") return
+    const { timestamp } = event.message
+
+    if (!event.assistantMessageEvent.type.endsWith("_delta") || this.firstTokens.has(timestamp))
+      return
+    this.firstTokens.set(timestamp, Math.max(0, Date.now() - timestamp))
+
+    const oldest = this.firstTokens.keys().next().value
+
+    if (this.firstTokens.size > 64 && oldest !== undefined) this.firstTokens.delete(oldest)
   }
 
   private withEntryId(progress: TranscriptProgress, message: unknown): TranscriptProgress {
