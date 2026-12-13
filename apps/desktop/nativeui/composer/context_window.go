@@ -45,19 +45,18 @@ func viewContextRing(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				s.NoShrink(true),
 				s.Cursor(s.CursorPointer),
 				ui.Animate(contextRingTx),
-				s.Hover(s.Scale(1.15)),
+				s.Hover(s.Scale(1)),
 				s.Scale(func() float32 {
 					if st.ContextOpen.Get() {
-						return 1.15
+						return 1
 					}
-					return 1
+					return 0.85
 				}),
 			)
 		btn.Draw(func(p *ui.Painter, r ui.Rect) {
-			drawContextRing(p, r, st.ContextUsageSig.Peek(), p.Hovered() || st.ContextOpen.Peek())
+			drawContextRing(p, r, st.ContextUsageSig.Peek())
 		})
 		ui.Watch(st.ContextUsageSig.Get, func(_, _ *gateway.ContextUsageEstimate) { btn.Repaint() })
-		ui.Watch(st.ContextOpen.Get, func(_, _ bool) { btn.Repaint() })
 		btn.OnClick(func() { st.ContextOpen.Set(!st.ContextOpen.Peek()) })
 		ui.Watch(st.ContextOpen.Get, func(open, _ bool) {
 			if open {

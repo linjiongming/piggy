@@ -202,17 +202,14 @@ func ringPath(cx, cy, r float32) *ui.Path {
 	return &p
 }
 
-func drawContextRing(p *ui.Painter, r ui.Rect, u *gateway.ContextUsageEstimate, lit bool) {
+func drawContextRing(p *ui.Painter, r ui.Rect, u *gateway.ContextUsageEstimate) {
 	if u == nil || u.Window <= 0 {
 		return
 	}
-	width, track := float32(2.4), theme.ContextFree
-	if lit {
-		width, track = 3, s.Palette.TextMuted.Alpha(0.45)
-	}
+	const width = float32(2.4)
 	cx, cy := r.X+r.W/2, r.Y+r.H/2
 	rad := min(r.W, r.H)/2 - width/2
-	p.StrokePath(ringPath(cx, cy, rad), width, track)
+	p.StrokePath(ringPath(cx, cy, rad), width, theme.ContextFree)
 	if frac := min(float32(1), float32(u.Used)/float32(u.Window)); frac > 0 {
 		p.StrokePath(ringPath(cx, cy, rad).Trim(0, frac), width, contextLevelColor(u))
 	}
