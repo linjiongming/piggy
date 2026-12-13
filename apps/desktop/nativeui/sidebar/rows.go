@@ -439,7 +439,7 @@ func viewInboxSessionCard(ts *theme.ThemeState, st *State, hub *session.Hub, act
 			return
 		}
 		if hovered.Get() || isActive() {
-			p.Border(r, theme.InboxCardLine, 1, 8)
+			p.Border(r, theme.InboxCardLine, 2, 8)
 		}
 	})
 	ui.Effect(func() {
