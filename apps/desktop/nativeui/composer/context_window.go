@@ -13,6 +13,8 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
+var contextRingTx = &ui.Transition{Animation: ui.Snappy, Pose: true}
+
 func contextSummary(u *gateway.ContextUsageEstimate) string {
 	return locales.ContextTitle() + " " + formatShare(u.Used, u.Window) + " · " +
 		locales.ContextOf(formatTokens(u.Used), formatTokens(u.Window))
@@ -37,26 +39,25 @@ func viewContextRing(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				return ""
 			}).
 			Style(
-				s.Width(34),
-				s.Height(34),
-				s.Radius(17),
-				s.Align(s.Center),
-				s.Justify(s.Center),
+				s.Width(20),
+				s.Height(20),
+				s.Radius(10),
 				s.NoShrink(true),
 				s.Cursor(s.CursorPointer),
-				s.Hover(s.Background(theme.HoverBg)),
-				s.Background(func() s.Color {
+				ui.Animate(contextRingTx),
+				s.Hover(s.Scale(1.15)),
+				s.Scale(func() float32 {
 					if st.ContextOpen.Get() {
-						return theme.HoverBg
+						return 1.15
 					}
-					return s.Transparent
+					return 1
 				}),
 			)
-		btn.Children(func() {
-			ring := ui.Box().Style(s.Width(18), s.Height(18))
-			ring.Draw(func(p *ui.Painter, r ui.Rect) { drawContextRing(p, r, st.ContextUsageSig.Peek()) })
-			ui.Watch(st.ContextUsageSig.Get, func(_, _ *gateway.ContextUsageEstimate) { ring.Repaint() })
+		btn.Draw(func(p *ui.Painter, r ui.Rect) {
+			drawContextRing(p, r, st.ContextUsageSig.Peek(), p.Hovered() || st.ContextOpen.Peek())
 		})
+		ui.Watch(st.ContextUsageSig.Get, func(_, _ *gateway.ContextUsageEstimate) { btn.Repaint() })
+		ui.Watch(st.ContextOpen.Get, func(_, _ bool) { btn.Repaint() })
 		btn.OnClick(func() { st.ContextOpen.Set(!st.ContextOpen.Peek()) })
 		ui.Watch(st.ContextOpen.Get, func(open, _ bool) {
 			if open {
