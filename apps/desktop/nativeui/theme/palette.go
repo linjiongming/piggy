@@ -215,7 +215,7 @@ func BuildTheme(dark bool, prefs ...FontPrefs) *ui.Theme {
 	base.Surface = s.Hex("#ECEEF2")
 	base.SurfaceHover = s.Hex("#E3E6EC")
 	base.SurfacePressed = s.Hex("#DADEE6")
-	base.Border = s.Hex("#D0D5DF")
+	base.Border = s.Hex("#D6DAE3")
 	base.Text = s.Hex("#18181B")
 	base.TextMuted = s.Hex("#4B5563")
 	base.Inverse = s.Hex("#18181B")
