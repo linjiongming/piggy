@@ -87,7 +87,7 @@ func (w *Workbench) viewSplash() {
 		ui.Overlay(func() {
 			ui.Box().Key("splash").Style(
 				s.Position(s.Absolute), s.Left(0), s.Top(0), s.Right(0), s.Bottom(0),
-				s.Background(theme.FrameBg),
+				s.Background(s.Palette.Background),
 				ui.Animate(splashTx),
 				s.Exit(s.Opacity(0)),
 			).Children(func() {
