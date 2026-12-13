@@ -111,7 +111,7 @@ var (
 	mermaidLightPalette = mermaidPalette{
 		bg:         "#FFFFFF",
 		fg:         "#18181B",
-		muted:      "#6B7280",
+		muted:      "#4B5563",
 		line:       "#52525B",
 		surface:    "#F6F7F9",
 		surfaceAlt: "#ECEEF2",
