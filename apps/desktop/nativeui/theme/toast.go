@@ -47,14 +47,29 @@ var toastTx = &ui.Transition{
 var toastShadow = s.LightDark(s.RGBA(17, 24, 39, 0.10), s.RGBA(0, 0, 0, 0.32))
 
 func ToastViewport(ts *ThemeState, closeLabel func() string) {
+	roots := map[string]ui.Element{}
 	ui.ToastViewportBase(func(v ui.Element) {
-		v.Style(
-			s.AlignSelf(s.Center),
-			s.Margin(54, 0, 0, 0),
+		v.HitTest(func(x, y float32, _ ui.Rect) bool {
+			for id, root := range roots {
+				if !root.Valid() {
+					delete(roots, id)
+					continue
+				}
+				if root.Bounds().Contains(ui.Point{X: x, Y: y}) {
+					return true
+				}
+			}
+			return false
+		}).Style(
+			s.Position(s.Absolute),
+			s.Top(54),
+			s.Left(0),
+			s.Right(0),
 			s.Align(s.Center),
 			s.Gap(8),
 		)
 	}, func(t ui.ToastParts) {
+		roots[t.ID] = t.Root
 		iconName, iconColor, iconBg := toastToneIcon(t.Type)
 
 		t.Root.Style(

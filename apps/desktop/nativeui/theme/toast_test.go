@@ -1,9 +1,13 @@
 package theme
 
 import (
+	"math"
 	"strings"
 	"testing"
 	"time"
+
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
 )
 
 func TestToastTimeout(t *testing.T) {
@@ -21,5 +25,81 @@ func TestToastTimeout(t *testing.T) {
 	}
 	if got := ToastTimeout(base, "Saved", strings.Repeat("y", 100)); got != base+1625*time.Millisecond {
 		t.Fatalf("description counts: got %v", got)
+	}
+}
+
+func TestToastViewportTopCenter(t *testing.T) {
+	ts := NewThemeState()
+	var ctx *ui.Context
+	under := 0
+	acted := false
+	tt := ui.NewTester(func() {
+		c := ui.Current()
+		ctx = c
+		ui.Effect(func() { ts.Apply(c) })
+		ToastViewport(ts, func() string { return "Close" })
+		ui.Button("UnderBtn").Style(s.Position(s.Absolute), s.Left(10), s.Top(60), s.Width(120), s.Height(30)).OnClick(func() { under++ })
+	}, 1100, 720)
+
+	centered := func(title string) ui.Rect {
+		r, ok := tt.Find(title)
+		if !ok {
+			t.Fatalf("toast %q not showing", title)
+		}
+		if math.Abs(float64(r.X+r.W/2)-550) > 1 {
+			t.Fatalf("toast %q center x = %v, want window center 550 (rect %v)", title, r.X+r.W/2, r)
+		}
+		return r
+	}
+
+	wide := strings.Repeat("WideToast ", 6)
+	ctx.AddToast(ui.Toast{ID: "wide", Title: wide, Timeout: time.Second})
+	ctx.AddToast(ui.Toast{ID: "short", Title: "ShortB", Timeout: -1})
+	tt.Frame()
+	tt.Advance(600 * time.Millisecond)
+	top := centered(wide)
+	if math.Abs(float64(top.Y-54)) > 1 {
+		t.Fatalf("wide toast top = %v, want 54", top.Y)
+	}
+	centered("ShortB")
+
+	for range 10 {
+		tt.Advance(100 * time.Millisecond)
+		centered("ShortB")
+	}
+	if _, ok := tt.Find(wide); ok {
+		t.Fatalf("wide toast still showing after its timeout")
+	}
+	if got := centered("ShortB"); math.Abs(float64(got.Y-54)) > 1 {
+		t.Fatalf("short toast top after wide closed = %v, want 54", got.Y)
+	}
+
+	tt.ClickAt(ui.Point{X: 70, Y: 75})
+	if under != 1 {
+		t.Fatalf("click left of the toast hit under %d times, want 1", under)
+	}
+
+	ctx.AddToast(ui.Toast{ID: "timed", Title: "TimedToast", Timeout: 800 * time.Millisecond})
+	tt.Frame()
+	tt.Advance(600 * time.Millisecond)
+	tt.MoveTo(centered("TimedToast").Center())
+	tt.Advance(2 * time.Second)
+	if !tt.HasText("TimedToast") {
+		t.Fatalf("timed toast closed while the pointer rests on it")
+	}
+	tt.MoveTo(ui.Point{X: 100, Y: 400})
+	tt.Advance(2 * time.Second)
+	if tt.HasText("TimedToast") {
+		t.Fatalf("timed toast stays after the pointer leaves and its time runs out")
+	}
+
+	ctx.AddToast(ui.Toast{ID: "action", Title: "ActionToast", Timeout: -1, Action: "UndoProbe", OnAction: func() { acted = true }})
+	tt.Frame()
+	tt.Advance(600 * time.Millisecond)
+	if err := tt.Click("UndoProbe"); err != nil {
+		t.Fatalf("click toast action: %v", err)
+	}
+	if !acted {
+		t.Fatalf("toast action did not run")
 	}
 }
