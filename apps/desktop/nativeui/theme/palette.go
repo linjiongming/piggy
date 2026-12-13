@@ -6,7 +6,7 @@ import (
 )
 
 var (
-	SidebarBg     = s.LightDark(s.Hex("#F7F8FA"), s.Hex("#15161B"))
+	SidebarBg     = s.LightDark(s.Hex("#FFFFFF"), s.Hex("#121216"))
 	SurfaceCard   = s.LightDark(s.Hex("#FFFFFF"), s.Hex("#191A20"))
 	SelectedBg    = s.LightDark(s.Hex("#EDEFF9"), s.Hex("#1A2143"))
 	HoverBg       = s.LightDark(s.Hex("#F0F2F7"), s.Hex("#1D202B"))
@@ -211,7 +211,7 @@ func BuildTheme(dark bool, prefs ...FontPrefs) *ui.Theme {
 		return base
 	}
 	base := ui.LightTheme().WithAccent(s.Hex("#5E6AD2"))
-	base.Background = s.Hex("#FCFCFD")
+	base.Background = s.Hex("#FFFFFF")
 	base.Surface = s.Hex("#F6F7F9")
 	base.SurfaceHover = s.Hex("#ECEEF2")
 	base.SurfacePressed = s.Hex("#E3E6EC")
@@ -219,7 +219,7 @@ func BuildTheme(dark bool, prefs ...FontPrefs) *ui.Theme {
 	base.Text = s.Hex("#18181B")
 	base.TextMuted = s.Hex("#6B7280")
 	base.Inverse = s.Hex("#18181B")
-	base.InverseText = s.Hex("#FCFCFD")
+	base.InverseText = s.Hex("#FFFFFF")
 	base.Radius = 8
 	base.Spacing = 4
 	base.Font = fp.UIFont
