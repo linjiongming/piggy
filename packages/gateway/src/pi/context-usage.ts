@@ -368,20 +368,11 @@ function calibrate(raw: Segments, used: number): Segments {
 
 function lastCompaction(entries: unknown[]): ContextCompactionView | undefined {
   for (let i = entries.length - 1; i >= 0; i--) {
-    const entry = entries[i] as {
-      type?: string
-      summary?: string
-      tokensBefore?: number
-      timestamp?: string
-    }
+    const entry = entries[i] as { type?: string; tokensBefore?: number }
 
+    if (entry.type === "message" || entry.type === "custom_message") return undefined
     if (entry.type !== "compaction") continue
-    const at = Date.parse(entry.timestamp ?? "")
-    return {
-      tokensBefore: Math.max(0, Math.round(entry.tokensBefore ?? 0)),
-      summaryTokens: estimateText(entry.summary),
-      at: Number.isFinite(at) ? at : 0,
-    }
+    return { tokensBefore: Math.max(0, Math.round(entry.tokensBefore ?? 0)) }
   }
 
   return undefined

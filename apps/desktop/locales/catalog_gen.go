@@ -10858,54 +10858,6 @@ func (msgs Messages) ContextWindowTitle() string {
 	return Catalog.Format(msgs.locale, "contextWindowTitle", nil)
 }
 
-// ContextOfTokens says "/ {window} tokens"
-// in the language the app shows.
-func ContextOfTokens(window string) string {
-	return i18n.Say(func(l string) string { return In(l).ContextOfTokens(window) })
-}
-
-// ContextOfTokens says "/ {window} tokens"
-// in the language of msgs.
-func (msgs Messages) ContextOfTokens(window string) string {
-	return Catalog.Format(msgs.locale, "contextOfTokens", map[string]any{"window": window})
-}
-
-// ContextUsedFree says "{percent} used · {free} free"
-// in the language the app shows.
-func ContextUsedFree(percent string, free string) string {
-	return i18n.Say(func(l string) string { return In(l).ContextUsedFree(percent, free) })
-}
-
-// ContextUsedFree says "{percent} used · {free} free"
-// in the language of msgs.
-func (msgs Messages) ContextUsedFree(percent string, free string) string {
-	return Catalog.Format(msgs.locale, "contextUsedFree", map[string]any{"percent": percent, "free": free})
-}
-
-// ContextCellSize says "Each cell is {size}"
-// in the language the app shows.
-func ContextCellSize(size string) string {
-	return i18n.Say(func(l string) string { return In(l).ContextCellSize(size) })
-}
-
-// ContextCellSize says "Each cell is {size}"
-// in the language of msgs.
-func (msgs Messages) ContextCellSize(size string) string {
-	return Catalog.Format(msgs.locale, "contextCellSize", map[string]any{"size": size})
-}
-
-// ContextCompactsAt says "Compacts at {tokens}"
-// in the language the app shows.
-func ContextCompactsAt(tokens string) string {
-	return i18n.Say(func(l string) string { return In(l).ContextCompactsAt(tokens) })
-}
-
-// ContextCompactsAt says "Compacts at {tokens}"
-// in the language of msgs.
-func (msgs Messages) ContextCompactsAt(tokens string) string {
-	return Catalog.Format(msgs.locale, "contextCompactsAt", map[string]any{"tokens": tokens})
-}
-
 // ContextAutoCompactOff says "Auto-compaction off"
 // in the language the app shows.
 func ContextAutoCompactOff() string {
@@ -10916,6 +10868,114 @@ func ContextAutoCompactOff() string {
 // in the language of msgs.
 func (msgs Messages) ContextAutoCompactOff() string {
 	return Catalog.Format(msgs.locale, "contextAutoCompactOff", nil)
+}
+
+// ContextTitle says "Context"
+// in the language the app shows.
+func ContextTitle() string {
+	return i18n.Say(func(l string) string { return In(l).ContextTitle() })
+}
+
+// ContextTitle says "Context"
+// in the language of msgs.
+func (msgs Messages) ContextTitle() string {
+	return Catalog.Format(msgs.locale, "contextTitle", nil)
+}
+
+// ContextOf says "{used} of {window}"
+// in the language the app shows.
+func ContextOf(used string, window string) string {
+	return i18n.Say(func(l string) string { return In(l).ContextOf(used, window) })
+}
+
+// ContextOf says "{used} of {window}"
+// in the language of msgs.
+func (msgs Messages) ContextOf(used string, window string) string {
+	return Catalog.Format(msgs.locale, "contextOf", map[string]any{"used": used, "window": window})
+}
+
+// ContextGroupSystem says "System"
+// in the language the app shows.
+func ContextGroupSystem() string {
+	return i18n.Say(func(l string) string { return In(l).ContextGroupSystem() })
+}
+
+// ContextGroupSystem says "System"
+// in the language of msgs.
+func (msgs Messages) ContextGroupSystem() string {
+	return Catalog.Format(msgs.locale, "contextGroupSystem", nil)
+}
+
+// ContextGroupMcp says "MCP"
+// in the language the app shows.
+func ContextGroupMcp() string {
+	return i18n.Say(func(l string) string { return In(l).ContextGroupMcp() })
+}
+
+// ContextGroupMcp says "MCP"
+// in the language of msgs.
+func (msgs Messages) ContextGroupMcp() string {
+	return Catalog.Format(msgs.locale, "contextGroupMcp", nil)
+}
+
+// ContextGroupMessages says "Messages"
+// in the language the app shows.
+func ContextGroupMessages() string {
+	return i18n.Say(func(l string) string { return In(l).ContextGroupMessages() })
+}
+
+// ContextGroupMessages says "Messages"
+// in the language of msgs.
+func (msgs Messages) ContextGroupMessages() string {
+	return Catalog.Format(msgs.locale, "contextGroupMessages", nil)
+}
+
+// ContextUntilCompact says "{tokens} until auto-compact"
+// in the language the app shows.
+func ContextUntilCompact(tokens string) string {
+	return i18n.Say(func(l string) string { return In(l).ContextUntilCompact(tokens) })
+}
+
+// ContextUntilCompact says "{tokens} until auto-compact"
+// in the language of msgs.
+func (msgs Messages) ContextUntilCompact(tokens string) string {
+	return Catalog.Format(msgs.locale, "contextUntilCompact", map[string]any{"tokens": tokens})
+}
+
+// ContextOverLine says "{tokens} past the auto-compact line"
+// in the language the app shows.
+func ContextOverLine(tokens string) string {
+	return i18n.Say(func(l string) string { return In(l).ContextOverLine(tokens) })
+}
+
+// ContextOverLine says "{tokens} past the auto-compact line"
+// in the language of msgs.
+func (msgs Messages) ContextOverLine(tokens string) string {
+	return Catalog.Format(msgs.locale, "contextOverLine", map[string]any{"tokens": tokens})
+}
+
+// ContextFreed says "Freed {tokens} tokens"
+// in the language the app shows.
+func ContextFreed(tokens string) string {
+	return i18n.Say(func(l string) string { return In(l).ContextFreed(tokens) })
+}
+
+// ContextFreed says "Freed {tokens} tokens"
+// in the language of msgs.
+func (msgs Messages) ContextFreed(tokens string) string {
+	return Catalog.Format(msgs.locale, "contextFreed", map[string]any{"tokens": tokens})
+}
+
+// ContextCompactedDone says "Compacted"
+// in the language the app shows.
+func ContextCompactedDone() string {
+	return i18n.Say(func(l string) string { return In(l).ContextCompactedDone() })
+}
+
+// ContextCompactedDone says "Compacted"
+// in the language of msgs.
+func (msgs Messages) ContextCompactedDone() string {
+	return Catalog.Format(msgs.locale, "contextCompactedDone", nil)
 }
 
 // ContextSegSystemPrompt says "System prompt"
@@ -10930,13 +10990,13 @@ func (msgs Messages) ContextSegSystemPrompt() string {
 	return Catalog.Format(msgs.locale, "contextSegSystemPrompt", nil)
 }
 
-// ContextSegMemory says "Memory"
+// ContextSegMemory says "Memory files"
 // in the language the app shows.
 func ContextSegMemory() string {
 	return i18n.Say(func(l string) string { return In(l).ContextSegMemory() })
 }
 
-// ContextSegMemory says "Memory"
+// ContextSegMemory says "Memory files"
 // in the language of msgs.
 func (msgs Messages) ContextSegMemory() string {
 	return Catalog.Format(msgs.locale, "contextSegMemory", nil)
@@ -10954,13 +11014,13 @@ func (msgs Messages) ContextSegSkills() string {
 	return Catalog.Format(msgs.locale, "contextSegSkills", nil)
 }
 
-// ContextSegTools says "Tools"
+// ContextSegTools says "Built-in tools"
 // in the language the app shows.
 func ContextSegTools() string {
 	return i18n.Say(func(l string) string { return In(l).ContextSegTools() })
 }
 
-// ContextSegTools says "Tools"
+// ContextSegTools says "Built-in tools"
 // in the language of msgs.
 func (msgs Messages) ContextSegTools() string {
 	return Catalog.Format(msgs.locale, "contextSegTools", nil)
@@ -11002,13 +11062,13 @@ func (msgs Messages) ContextSegSummary() string {
 	return Catalog.Format(msgs.locale, "contextSegSummary", nil)
 }
 
-// ContextSegConversation says "Messages"
+// ContextSegConversation says "Conversation"
 // in the language the app shows.
 func ContextSegConversation() string {
 	return i18n.Say(func(l string) string { return In(l).ContextSegConversation() })
 }
 
-// ContextSegConversation says "Messages"
+// ContextSegConversation says "Conversation"
 // in the language of msgs.
 func (msgs Messages) ContextSegConversation() string {
 	return Catalog.Format(msgs.locale, "contextSegConversation", nil)
@@ -11026,13 +11086,13 @@ func (msgs Messages) ContextSegFree() string {
 	return Catalog.Format(msgs.locale, "contextSegFree", nil)
 }
 
-// ContextSegReserved says "Reserved for output"
+// ContextSegReserved says "Reserved"
 // in the language the app shows.
 func ContextSegReserved() string {
 	return i18n.Say(func(l string) string { return In(l).ContextSegReserved() })
 }
 
-// ContextSegReserved says "Reserved for output"
+// ContextSegReserved says "Reserved"
 // in the language of msgs.
 func (msgs Messages) ContextSegReserved() string {
 	return Catalog.Format(msgs.locale, "contextSegReserved", nil)
@@ -11048,102 +11108,6 @@ func ContextCompactNow() string {
 // in the language of msgs.
 func (msgs Messages) ContextCompactNow() string {
 	return Catalog.Format(msgs.locale, "contextCompactNow", nil)
-}
-
-// ContextCompacted says "Compacted {before} into a {summary} summary · {ago}"
-// in the language the app shows.
-func ContextCompacted(before string, summary string, ago string) string {
-	return i18n.Say(func(l string) string { return In(l).ContextCompacted(before, summary, ago) })
-}
-
-// ContextCompacted says "Compacted {before} into a {summary} summary · {ago}"
-// in the language of msgs.
-func (msgs Messages) ContextCompacted(before string, summary string, ago string) string {
-	return Catalog.Format(msgs.locale, "contextCompacted", map[string]any{"before": before, "summary": summary, "ago": ago})
-}
-
-// ContextStillOver says "Compacted, still above the line; {category} uses {tokens}"
-// in the language the app shows.
-func ContextStillOver(category string, tokens string) string {
-	return i18n.Say(func(l string) string { return In(l).ContextStillOver(category, tokens) })
-}
-
-// ContextStillOver says "Compacted, still above the line; {category} uses {tokens}"
-// in the language of msgs.
-func (msgs Messages) ContextStillOver(category string, tokens string) string {
-	return Catalog.Format(msgs.locale, "contextStillOver", map[string]any{"category": category, "tokens": tokens})
-}
-
-// ContextSessionTotal says "Session total"
-// in the language the app shows.
-func ContextSessionTotal() string {
-	return i18n.Say(func(l string) string { return In(l).ContextSessionTotal() })
-}
-
-// ContextSessionTotal says "Session total"
-// in the language of msgs.
-func (msgs Messages) ContextSessionTotal() string {
-	return Catalog.Format(msgs.locale, "contextSessionTotal", nil)
-}
-
-// ContextInput says "Input"
-// in the language the app shows.
-func ContextInput() string {
-	return i18n.Say(func(l string) string { return In(l).ContextInput() })
-}
-
-// ContextInput says "Input"
-// in the language of msgs.
-func (msgs Messages) ContextInput() string {
-	return Catalog.Format(msgs.locale, "contextInput", nil)
-}
-
-// ContextOutput says "Output"
-// in the language the app shows.
-func ContextOutput() string {
-	return i18n.Say(func(l string) string { return In(l).ContextOutput() })
-}
-
-// ContextOutput says "Output"
-// in the language of msgs.
-func (msgs Messages) ContextOutput() string {
-	return Catalog.Format(msgs.locale, "contextOutput", nil)
-}
-
-// ContextCacheRead says "Cache read"
-// in the language the app shows.
-func ContextCacheRead() string {
-	return i18n.Say(func(l string) string { return In(l).ContextCacheRead() })
-}
-
-// ContextCacheRead says "Cache read"
-// in the language of msgs.
-func (msgs Messages) ContextCacheRead() string {
-	return Catalog.Format(msgs.locale, "contextCacheRead", nil)
-}
-
-// ContextCacheWrite says "Cache write"
-// in the language the app shows.
-func ContextCacheWrite() string {
-	return i18n.Say(func(l string) string { return In(l).ContextCacheWrite() })
-}
-
-// ContextCacheWrite says "Cache write"
-// in the language of msgs.
-func (msgs Messages) ContextCacheWrite() string {
-	return Catalog.Format(msgs.locale, "contextCacheWrite", nil)
-}
-
-// ContextCost says "Cost"
-// in the language the app shows.
-func ContextCost() string {
-	return i18n.Say(func(l string) string { return In(l).ContextCost() })
-}
-
-// ContextCost says "Cost"
-// in the language of msgs.
-func (msgs Messages) ContextCost() string {
-	return Catalog.Format(msgs.locale, "contextCost", nil)
 }
 
 // ContextPreviewLoading says "Loading…"

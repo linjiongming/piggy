@@ -61,8 +61,6 @@ export interface ContextUsageTokens {
 
 export interface ContextCompactionView {
   tokensBefore: number
-  summaryTokens: number
-  at: number
 }
 
 export interface ContextUsageEstimate {

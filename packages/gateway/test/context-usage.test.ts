@@ -96,12 +96,25 @@ describe("estimateContextUsage", () => {
 
     expect(usage.segments.summary).toBe(100)
     expect(usage.segments.conversation).toBe(10)
-    expect(usage.lastCompaction).toEqual({
-      tokensBefore: 9000,
-      summaryTokens: 100,
-      at: Date.parse("2026-12-13T08:00:00Z"),
-    })
+    expect(usage.lastCompaction).toEqual({ tokensBefore: 9000 })
     expect(usage.preview?.content).toContain("## 压缩")
+  })
+
+  it("压缩之后已有新消息时不再带出最近一次压缩", () => {
+    const usage = estimateContextUsage(
+      source({
+        getContextUsage: () => undefined,
+        sessionManager: {
+          buildContextEntries: () => [],
+          getBranch: () => [
+            { type: "compaction", summary: "x", tokensBefore: 9000 },
+            { type: "message", message: { role: "user", content: "hi" } },
+          ],
+        },
+      }),
+    )
+
+    expect(usage.lastCompaction).toBeUndefined()
   })
 
   it("预留与自动压缩开关取当前模型生效的压缩设置", () => {

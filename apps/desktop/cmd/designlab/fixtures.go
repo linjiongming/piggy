@@ -506,6 +506,7 @@ func fullWorld() labWorld {
 			contextNearSession(),
 			contextOverSession(),
 			contextAutoOffSession(),
+			contextFreedSession(),
 			tasksSession(),
 			childSession(),
 			forkSession(),
@@ -574,14 +575,13 @@ func contextNearSession() *labSession {
 
 func contextOverSession() *labSession {
 	return &labSession{
-		meta: meta("s-ctx-over", "压缩后仍超过压缩线", labCwdMain, 8),
+		meta: meta("s-ctx-over", "超过自动压缩线", labCwdMain, 8),
 		history: []gateway.TranscriptItem{
 			userAt("co-u1", ts(52), "继续排查 MCP 工具加载"),
 			systemAt("co-e1", ts(53), gateway.SystemEvent{Kind: "compaction", TokensBefore: 198000}),
 			assistantAt("co-a1", ts(54), text("MCP 工具定义本身就占了一半窗口。")),
 		},
-		usage: labUsage(186900, 200000, 16384, true,
-			&gateway.ContextCompaction{TokensBefore: 198000, SummaryTokens: 12000, At: time.Now().Add(-time.Minute).UnixMilli()},
+		usage: labUsage(186900, 200000, 16384, true, nil,
 			gateway.ContextUsageSegments{
 				SystemPrompt: 3400, Memory: 40000, Skills: 2500, Tools: 9000, McpTools: 100000,
 				ToolResults: 9000, Summary: 12000, Conversation: 11000,
@@ -596,11 +596,25 @@ func contextAutoOffSession() *labSession {
 			userAt("cf-u1", ts(55), "整理一下发布清单"),
 			assistantAt("cf-a1", ts(56), text("发布清单已整理。")),
 		},
-		usage: labUsage(120000, 200000, 16384, false,
-			&gateway.ContextCompaction{TokensBefore: 150000, SummaryTokens: 9000, At: time.Now().Add(-3 * time.Hour).UnixMilli()},
+		usage: labUsage(120000, 200000, 16384, false, nil,
 			gateway.ContextUsageSegments{
 				SystemPrompt: 3900, Memory: 6900, Skills: 2900, Tools: 10300, McpTools: 16000,
 				ToolResults: 41000, Summary: 9000, Conversation: 30000,
+			}),
+	}
+}
+
+func contextFreedSession() *labSession {
+	return &labSession{
+		meta: meta("s-ctx-freed", "刚压缩完上下文", labCwdMain, 10),
+		history: []gateway.TranscriptItem{
+			userAt("cd-u1", ts(57), "先压缩一下再继续"),
+			systemAt("cd-e1", ts(58), gateway.SystemEvent{Kind: "compaction", TokensBefore: 604100}),
+		},
+		usage: labUsage(76700, 1000000, 33000, true, &gateway.ContextCompaction{TokensBefore: 604100},
+			gateway.ContextUsageSegments{
+				SystemPrompt: 12300, Tools: 16000, Memory: 4600, McpTools: 21300, Skills: 8300,
+				Summary: 9200, Conversation: 5000,
 			}),
 	}
 }

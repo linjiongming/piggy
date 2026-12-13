@@ -282,9 +282,7 @@ type ContextUsageSegments struct {
 }
 
 type ContextCompaction struct {
-	TokensBefore  int   `json:"tokensBefore"`
-	SummaryTokens int   `json:"summaryTokens"`
-	At            int64 `json:"at"`
+	TokensBefore int `json:"tokensBefore"`
 }
 
 type ContextUsagePreview struct {
