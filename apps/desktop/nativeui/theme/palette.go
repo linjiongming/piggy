@@ -7,7 +7,7 @@ import (
 
 var (
 	SidebarBg     = s.LightDark(s.Hex("#FFFFFF"), s.Hex("#121216"))
-	SurfaceCard   = s.LightDark(s.Hex("#FFFFFF"), s.Hex("#191A20"))
+	SurfaceCard   = s.LightDark(s.Hex("#F7F8FA"), s.Hex("#191A20"))
 	SelectedBg    = s.LightDark(s.Hex("#EDEFF9"), s.Hex("#1A2143"))
 	HoverBg       = s.LightDark(s.Hex("#F0F2F7"), s.Hex("#1D202B"))
 	InboxCardLine = s.LightDark(s.Palette.Accent, s.Transparent)
