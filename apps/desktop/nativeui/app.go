@@ -455,7 +455,7 @@ func (w *Workbench) View() {
 
 const (
 	dockFade    = 40
-	framePad    = 6
+	framePad    = 4
 	panelBorder = 1
 	toggleInset = 6
 )
