@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.10
+
+### Improved
+
+- The light theme palette is reworked: the main area and sidebar move to a pure white background, cards and control surfaces step down one tier to restore the contrast between them, borders and secondary text go slightly deeper, and the cyan and warning colors are recalibrated to the dark theme's contrast; the dark sidebar background now aligns with the main area background, so sidebar and main area no longer show a color seam
+- The splash screen background now uses the main area's background color, matching the surface after startup so there is no color jump into the main window; the overall page padding tightens from 6 to 4
+- Resizing the sidebar and the workspace file tree by dragging now lands exactly where released, with no jump-and-settle after releasing the pointer
+- Folder name text is clipped horizontally only, so letter descenders (the tails of g, y, p, and the like) are no longer cut off top and bottom
+- Toast action text drops its bold weight and matches the weight of the notice body
+
 ## 0.3.9
 
 ### Added
