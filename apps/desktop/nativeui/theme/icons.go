@@ -40,29 +40,16 @@ func SmallIconButton(icon, label string, tint ...s.Color) ui.Element {
 func closeIconButton(label string, size, pad float32) ui.Element {
 	b := ui.Button("").Label(label).Tooltip(label).Style(
 		s.Padding(pad),
+		s.Background(s.Transparent),
+		s.BorderWidth(0),
 		s.Hover(s.Background(DangerSolid)),
 		s.Pressed(s.Background(DangerSolid)),
 	)
-	return b.Children(func() { StillGlyphFor(b, "x", size, s.Palette.TextMuted, s.Palette.AccentText) })
+	return b.Children(func() { StillGlyphFor(b, "x", size, s.Palette.TextMuted, s.Hex("#FFFFFF")) })
 }
 
 func CloseIconButton(label string) ui.Element {
 	return closeIconButton(label, 18, iconButtonPad)
-}
-
-func ghostCloseIconButton(label string, size, pad float32) ui.Element {
-	b := ui.Button("").Label(label).Tooltip(label).Style(
-		s.Padding(pad),
-		s.Background(s.Transparent),
-		s.BorderWidth(0),
-		s.Hover(s.Background(HoverBg)),
-		s.Pressed(s.Background(HoverBg.Mix(s.Hex("#000000"), 0.08))),
-	)
-	return b.Children(func() { StillGlyphFor(b, "x", size, s.Palette.TextMuted, s.Palette.Text) })
-}
-
-func DialogCloseButton(label string) ui.Element {
-	return ghostCloseIconButton(label, 18, iconButtonPad)
 }
 
 func SmallCloseIconButton(label string) ui.Element {

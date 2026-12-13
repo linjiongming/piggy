@@ -147,7 +147,7 @@ func ToastViewport(ts *ThemeState, closeLabel func() string) {
 				s.NoShrink(true),
 			)
 			closeBtn.Children(func() {
-				StillGlyphFor(closeBtn, "x", 11, s.Palette.TextMuted, s.Palette.AccentText)
+				StillGlyphFor(closeBtn, "x", 11, s.Palette.TextMuted, s.Hex("#FFFFFF"))
 			})
 		})
 	})

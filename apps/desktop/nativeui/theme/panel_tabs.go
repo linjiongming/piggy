@@ -72,7 +72,7 @@ func PanelTabs[T any](sp PanelTabsSpec[T]) {
 						s.Pressed(s.Background(DangerSolid)),
 					)
 					closeBtn.Children(func() {
-						StillGlyphFor(closeBtn, "x", 10, s.Palette.TextMuted, s.Palette.AccentText)
+						StillGlyphFor(closeBtn, "x", 10, s.Palette.TextMuted, s.Hex("#FFFFFF"))
 					})
 				})
 			}
