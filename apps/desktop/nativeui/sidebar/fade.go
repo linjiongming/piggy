@@ -28,7 +28,7 @@ func rowBg(hovered *ui.Signal[bool], isActive func() bool) func() style.Color {
 }
 
 func clippedText(text string, attrs ...style.Attr) {
-	ui.Box().Style(style.Grow(1), style.MinWidth(0), style.Overflow(style.Clip)).Children(func() {
+	ui.Box().Style(style.Grow(1), style.MinWidth(0), style.Overflow(style.ClipX)).Children(func() {
 		ui.Text(text).Style(append([]style.Attr{style.NoWrap(true), style.NoShrink(true)}, attrs...)...)
 	})
 }
