@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.3.11
+
+### Added
+
+- A context-usage ring appears left of the model name in the composer, showing the used share of the current model's window; it turns amber near the auto-compact line and red past it, sits small at rest and returns to full size on hover. Its tooltip has two rows: context usage, and the latest response's time to first token, output speed, and cache hits
+- Clicking the ring opens the context popover: a segmented usage bar plus a two-column legend split into system prompt, built-in tools, memory, MCP, skills, and messages, plus free and reserved. Hovering a group dims the rest and pins that group's breakdown on the right; clicking opens that group's raw-text preview. The popover footer shows how much room remains before auto-compact, an over-line warning or the auto-compact-off state, with a Compact now action
+- The popover gains a This session section: input, output, cache read, and cache write counts, with the session cost shown at the right of its title row
+
+### Improved
+
+- The system-prompt raw preview no longer includes the memory and skills sections, matching the segmented accounting, and its title bar no longer repeats the token count and share
+- Toasts are pinned to the top center of the window and no longer drift sideways after one closes; clicks on controls below are no longer swallowed by the toast strip area
+- The close buttons of the context preview, changelog, and settings dialogs are now borderless and background-less, gaining a light background only on hover
+- The compacting state in the context popover uses short copy with a ring loading indicator
+
 ## 0.3.10
 
 ### Improved
