@@ -11098,6 +11098,18 @@ func (msgs Messages) ContextSegReserved() string {
 	return Catalog.Format(msgs.locale, "contextSegReserved", nil)
 }
 
+// ContextCompacting says "Compacting…"
+// in the language the app shows.
+func ContextCompacting() string {
+	return i18n.Say(func(l string) string { return In(l).ContextCompacting() })
+}
+
+// ContextCompacting says "Compacting…"
+// in the language of msgs.
+func (msgs Messages) ContextCompacting() string {
+	return Catalog.Format(msgs.locale, "contextCompacting", nil)
+}
+
 // ContextCompactNow says "Compact now"
 // in the language the app shows.
 func ContextCompactNow() string {

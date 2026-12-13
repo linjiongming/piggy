@@ -1295,6 +1295,7 @@
   "contextSegConversation": "Conversation",
   "contextSegFree": "Free",
   "contextSegReserved": "Reserved",
+  "contextCompacting": "Compacting…",
   "contextCompactNow": "Compact now",
   "contextPreviewLoading": "Loading…",
   "contextPreviewFailed": "Couldn't load: {error}"

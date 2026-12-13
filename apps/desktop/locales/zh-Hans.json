@@ -939,6 +939,7 @@
   "contextSegConversation": "对话",
   "contextSegFree": "空闲",
   "contextSegReserved": "预留",
+  "contextCompacting": "压缩中",
   "contextCompactNow": "立即压缩",
   "contextPreviewLoading": "加载中…",
   "contextPreviewFailed": "加载失败：{error}"

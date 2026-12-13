@@ -3,6 +3,7 @@ package composer
 import (
 	"strings"
 
+	"github.com/egoist/mygo/plugins/loading"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
@@ -271,8 +272,8 @@ func viewContextFooter(ts *theme.ThemeState, st *State, hub *session.Hub, usage 
 		ui.DynamicOn(func() string { return contextFooterState(usage(), st.CompactingSig.Get()) }, func(state string) {
 			switch state {
 			case "busy":
-				ui.Spinner().Style(s.Width(14), s.Height(14), s.TextColor(theme.Cyan))
-				text(func() string { return locales.ActivityCompacting() }, theme.Cyan)
+				loading.Ring(loading.Options{Size: 14, Color: theme.Cyan})
+				text(func() string { return locales.ContextCompacting() }, theme.Cyan)
 			case "freed":
 				theme.StaticIcon("check", 14, s.Palette.Success)
 				text(func() string {
