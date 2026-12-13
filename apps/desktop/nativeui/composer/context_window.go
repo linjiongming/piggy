@@ -143,7 +143,7 @@ func viewContextBar(st *State) {
 	})
 	bar.OnClick(func() {
 		if key := st.ContextFocus.Peek(); key != "" {
-			st.ContextPreview.Set(key)
+			openContextPreview(st, key)
 		}
 	})
 	ui.Watch(st.ContextFocus.Get, func(_, _ string) { bar.Repaint() })
@@ -183,7 +183,7 @@ func viewContextLegend(ts *theme.ThemeState, st *State, usage func() *gateway.Co
 						st.ContextFocus.Set("")
 					}
 				}).
-				OnClick(func() { st.ContextPreview.Set(key) }).
+				OnClick(func() { openContextPreview(st, key) }).
 				Children(func() { content(color, contextGroups(nil)[idx].label, tokens) })
 		})
 	}
@@ -301,6 +301,11 @@ func viewContextFooter(ts *theme.ThemeState, st *State, hub *session.Hub, usage 
 	})
 }
 
+func openContextPreview(st *State, key string) {
+	st.ContextOpen.Set(false)
+	st.ContextPreview.Set(key)
+}
+
 func viewContextPreview(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	ui.DialogFor(st.ContextPreview, func(key string, panel ui.Element) {
 		group, _ := contextGroupByKey(st.ContextUsageSig.Peek(), key)
@@ -317,7 +322,7 @@ func viewContextPreview(ts *theme.ThemeState, st *State, hub *session.Hub) {
 					chunks[idx] = p.Content
 				}
 				if len(group.parts) > 1 {
-					chunks[idx] = "# " + label + "\n\n" + chunks[idx]
+					chunks[idx] = "## " + label + "\n\n" + chunks[idx]
 				}
 				if pending--; pending == 0 {
 					content.Set(strings.Join(chunks, "\n\n"))
@@ -325,20 +330,23 @@ func viewContextPreview(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			})
 		}
 		panel.Style(
-			s.Width(760),
+			s.Width(880),
+			s.Height(640),
 			s.MaxWidth(s.Percent(94)),
-			s.MaxHeight(s.Percent(80)),
-			s.Radius(12),
+			s.MaxHeight(s.Percent(90)),
+			s.Padding(0),
+			s.Gap(0),
+			s.Radius(14),
 			s.Background(theme.SidebarBg),
 			s.BorderWidth(1),
 			s.BorderColor(s.Palette.Border),
 			s.Shadow(s.BoxShadow{X: 0, Y: 20, Blur: 48, Color: s.RGBA(0, 0, 0, 0.32)}),
 			s.Overflow(s.Clip),
 		).Label(group.label)
-		ui.Column().Style(s.Width(s.Fill), s.MinHeight(0)).Children(func() {
-			ui.Row().Style(s.Width(s.Fill), s.Padding(12, 12, 12, 18), s.Gap(10), s.Align(s.Center)).Children(func() {
-				ui.Box().Style(s.Width(10), s.Height(10), s.Radius(3), s.Background(group.color))
-				ui.Text(group.label).Style(s.FontSize(func() float32 { return ts.FontPx(14) }), s.FontWeight(600))
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+			ui.Row().Style(s.Width(s.Fill), s.Padding(12, 14, 12, 28), s.Gap(10), s.Align(s.Center)).Children(func() {
+				ui.Box().Style(s.Width(10), s.Height(10), s.Radius(3), s.NoShrink(true), s.Background(group.color))
+				ui.Text(group.label).Style(s.FontSize(func() float32 { return ts.FontPx(16) }), s.FontWeight(600), s.MaxLines(1))
 				ui.Spacer()
 				ui.Text(func() string {
 					u := st.ContextUsageSig.Get()
@@ -347,14 +355,14 @@ func viewContextPreview(ts *theme.ThemeState, st *State, hub *session.Hub) {
 					}
 					g, _ := contextGroupByKey(u, key)
 					return formatTokens(g.tokens()) + " · " + formatShare(g.tokens(), u.Window)
-				}).Style(s.FontSize(func() float32 { return ts.FontPx(12.5) }), s.TextColor(s.Palette.TextMuted))
+				}).Style(s.FontSize(func() float32 { return ts.FontPx(13) }), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
 				theme.CloseIconButton(locales.CommonClose()).Key("context-preview-close").OnClick(func() {
 					st.ContextPreview.Set("")
 				})
 			})
 			ui.Divider()
 			ui.ScrollView().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0)).Children(func() {
-				ui.Box().Style(s.Width(s.Fill), s.Padding(14, 20)).Children(func() {
+				ui.Box().Style(s.Width(s.Fill), s.Padding(16, 28, 24, 28)).Children(func() {
 					markdown.View(content.Get, &markdown.Options{})
 				})
 			})
