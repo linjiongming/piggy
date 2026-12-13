@@ -1,3 +1,4 @@
+import { formatSkillsForPrompt, type Skill } from "@earendil-works/pi-coding-agent"
 import { describe, expect, it } from "vitest"
 import { estimateContextUsage } from "../src/pi/context-usage.js"
 
@@ -52,6 +53,40 @@ describe("estimateContextUsage", () => {
     expect(usage.autoCompact).toBe(true)
     expect(usage.lastCompaction).toBeUndefined()
     expect("other" in usage.segments).toBe(false)
+  })
+
+  it("系统提示词预览不含记忆与技能，它们各自单列", () => {
+    const memory = "a".repeat(80)
+    const skill = {
+      name: "grill-me",
+      description: "Grill the user relentlessly",
+      filePath: "/skills/grill-me/SKILL.md",
+      baseDir: "/skills/grill-me",
+      sourceInfo: { source: "user" },
+      disableModelInvocation: false,
+    } as Skill
+    const skills = formatSkillsForPrompt([skill]).trim()
+    const usage = estimateContextUsage(
+      source({
+        systemPrompt: [
+          "You are a coding assistant.",
+          `<project_context>\nProject-specific instructions and guidelines:\n\n<project_instructions path="AGENTS.md">\n${memory}\n</project_instructions>\n</project_context>`,
+          `<skills>\n${skills}\n</skills>`,
+          "<cwd>/repo</cwd>",
+        ].join("\n\n"),
+        getContextUsage: () => undefined,
+        resourceLoader: {
+          getAgentsFiles: () => ({ agentsFiles: [{ path: "AGENTS.md", content: memory }] }),
+          getSkills: () => ({ skills: [skill] }),
+        },
+      }),
+      "systemPrompt",
+    )
+
+    expect(usage.preview?.content).toBe("You are a coding assistant.\n\n<cwd>/repo</cwd>")
+    expect(usage.segments.memory).toBe(20)
+    expect(usage.segments.skills).toBeGreaterThan(0)
+    expect(usage.segments.systemPrompt).toBeGreaterThan(0)
   })
 
   it("估算偏低时各分类按同一比例放大，不另立差额分类", () => {

@@ -441,15 +441,7 @@ func viewContextPreview(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				ui.Box().Style(s.Width(10), s.Height(10), s.Radius(3), s.NoShrink(true), s.Background(group.color))
 				ui.Text(group.label).Style(s.FontSize(func() float32 { return ts.FontPx(16) }), s.FontWeight(600), s.MaxLines(1))
 				ui.Spacer()
-				ui.Text(func() string {
-					u := st.ContextUsageSig.Get()
-					if u == nil {
-						return ""
-					}
-					g, _ := contextGroupByKey(u, key)
-					return formatTokens(g.tokens()) + " · " + formatShare(g.tokens(), u.Window)
-				}).Style(s.FontSize(func() float32 { return ts.FontPx(13) }), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
-				theme.CloseIconButton(locales.CommonClose()).Key("context-preview-close").OnClick(func() {
+				theme.DialogCloseButton(locales.CommonClose()).Key("context-preview-close").OnClick(func() {
 					st.ContextPreview.Set("")
 				})
 			})

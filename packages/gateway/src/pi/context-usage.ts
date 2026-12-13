@@ -113,6 +113,18 @@ function embeddedTokens(prompt: string, chunk: string): number {
   return estimateText(chunk)
 }
 
+function systemPromptOnly(prompt: string, embedded: string[]): string {
+  let rest = prompt
+    .replace(/<project_context>\n[\s\S]*?\n<\/project_context>\n*/g, "")
+    .replace(/<skills>\n[\s\S]*?\n<\/skills>\n*/g, "")
+
+  for (const chunk of embedded) {
+    if (chunk) rest = rest.split(chunk).join("")
+  }
+
+  return rest.replace(/\n{3,}/g, "\n\n").trim()
+}
+
 const MCP_TOOL_PREFIX = "mcp__"
 
 function collectTools(
@@ -467,7 +479,9 @@ export function estimateContextUsage(
   let memory = 0
   const memoryChunks: string[] = []
 
-  for (const file of source.resourceLoader.getAgentsFiles().agentsFiles) {
+  const agentsFiles = source.resourceLoader.getAgentsFiles().agentsFiles
+
+  for (const file of agentsFiles) {
     memory += embeddedTokens(prompt, file.content)
 
     if (previewKey === "memory")
@@ -516,7 +530,12 @@ export function estimateContextUsage(
 
   const preview =
     previewKey === "systemPrompt"
-      ? finishPreview("systemPrompt", prompt ? [prompt] : [])
+      ? finishPreview(
+          "systemPrompt",
+          prompt
+            ? [systemPromptOnly(prompt, [...agentsFiles.map((file) => file.content), skillsText])]
+            : [],
+        )
       : previewKey === "memory"
         ? finishPreview("memory", memoryChunks)
         : previewKey === "skills"
