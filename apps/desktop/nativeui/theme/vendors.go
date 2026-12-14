@@ -156,7 +156,7 @@ func AppLogo(size float32) ui.Element {
 	return ui.Image(src).Fit(ui.Contain).Style(s.Width(size), s.Height(size), s.NoShrink(true))
 }
 
-func vendorFamily(id string) string {
+func VendorFamily(id string) string {
 	key := strings.ToLower(strings.TrimSpace(id))
 	if key == "" {
 		return ""
@@ -212,7 +212,7 @@ func modelVendorFamily(modelID string) string {
 	}
 	if slash := strings.IndexByte(key, '/'); slash > 0 {
 		ns := key[:slash]
-		fam := vendorFamily(ns)
+		fam := VendorFamily(ns)
 		if _, ok := vendorSpecs[fam]; ok {
 			return fam
 		}
@@ -229,7 +229,7 @@ func modelVendorFamily(modelID string) string {
 		if prefix == "amazon" {
 			return "bedrock"
 		}
-		if fam := vendorFamily(prefix); fam != prefix {
+		if fam := VendorFamily(prefix); fam != prefix {
 			if _, ok := vendorSpecs[fam]; ok {
 				return fam
 			}
@@ -305,14 +305,14 @@ func VendorDisplayName(id string) string {
 	if trimmed == "" {
 		return ""
 	}
-	if name, ok := vendorNames[vendorFamily(trimmed)]; ok {
+	if name, ok := vendorNames[VendorFamily(trimmed)]; ok {
 		return name
 	}
 	return trimmed
 }
 
 func lookupVendorSVG(id string) (parsedVendor, bool) {
-	fam := vendorFamily(id)
+	fam := VendorFamily(id)
 	spec, ok := vendorSpecs[fam]
 	if !ok {
 		return parsedVendor{}, false
