@@ -90,6 +90,8 @@ func viewGitLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 	})
 }
 
+const commitTipDelay = 600 * time.Millisecond
+
 var (
 	commitsPanelTx   = &ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut}}
 	diffBodyTx       = &ui.Transition{Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut}, Height: true}
@@ -179,6 +181,30 @@ func viewCommitsDrawer(ts *theme.ThemeState, st *State, hub *session.Hub, railH 
 					)
 				})
 
+				tipHash := ui.NewSignal("")
+				var tipWant string
+				var tipTimer *time.Timer
+				hoverTip := func(hash string, in bool) {
+					if tipTimer != nil {
+						tipTimer.Stop()
+					}
+					if !in || hub == nil {
+						if tipWant == hash || hash == "" {
+							tipWant = ""
+							tipHash.Set("")
+						}
+						return
+					}
+					tipWant = hash
+					tipTimer = time.AfterFunc(commitTipDelay, func() {
+						hub.RunUI(func() {
+							if tipWant == hash {
+								tipHash.Set(hash)
+							}
+						})
+					})
+				}
+				ui.OnCleanup(func() { hoverTip("", false) })
 				list := ui.List(
 					st.GitCommits,
 					func(c gateway.GitCommit) string { return c.Hash },
@@ -198,10 +224,15 @@ func viewCommitsDrawer(ts *theme.ThemeState, st *State, hub *session.Hub, railH 
 								return style.Transparent
 							}),
 						).OnClick(func() {
+							hoverTip("", false)
 							st.SelectGitCommit(hub, commit.Hash)
-						})
-						ui.TooltipBase(row, commit.Subject, func(tip ui.Element) { viewCommitTip(ts, commit, tip) })
+						}).OnHover(func(in bool) { hoverTip(commit.Hash, in) })
 						row.Children(func() {
+							ui.Show(func() bool { return tipHash.Get() == commit.Hash }, func() {
+								ui.AttachTo(row, ui.Placement{Side: ui.SideRight, Offset: 8}, func(tip ui.Element) {
+									viewCommitTip(ts, commit, tip)
+								})
+							})
 							ui.Text(commit.Subject).Style(
 								style.FontSize(func() float32 { return ts.FontPx(12.5) }),
 								style.TextColor(style.Palette.Text),
