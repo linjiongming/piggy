@@ -101,11 +101,21 @@ var scenarios = []scenario{
 		start: func(wb *nativeui.Workbench) { wb.Start() },
 	},
 	{
-		key:   "onboarding",
-		title: "运行环境引导",
-		desc:  "Node 已就绪，Git 与 Pi 缺失。点安装会模拟进度，完成后进入完整工作台。",
+		key:   "onboarding-fresh",
+		title: "首启引导 · 全新环境",
+		desc:  "5 步引导：欢迎 → 运行环境（模拟安装 Pi）→ 接入模型 → 外观与侧栏 → 第一个项目。安装完成后继续会连上内存网关，后续步骤读写真实接口。",
 		setup: withRuntime(nativeui.RuntimeStatus{}),
 		start: func(wb *nativeui.Workbench) {},
+	},
+	{
+		key:   "onboarding-existing",
+		title: "首启引导 · 已有 Pi 环境",
+		desc:  "偏好未标记 onboarded：连上网关后跳过运行环境，4 步引导接管已有供应商、会话与项目。",
+		setup: func(wb *nativeui.Workbench, opts *nativeui.WorkbenchOptions) {
+			withClient(firstRunWorld)(wb, opts)
+			opts.PiUpdater = newLabPiUpdater()
+		},
+		start: func(wb *nativeui.Workbench) { wb.Start() },
 	},
 	{
 		key:   "buttons",
@@ -128,11 +138,11 @@ var scenarios = []scenario{
 	{
 		key:   "onboarding-installing",
 		title: "运行环境引导 · 安装中",
-		desc:  "安装进行到 45%，带日志。",
+		desc:  "安装进行到 45%，右侧预览终端显示实时日志。",
 		setup: withRuntime(nativeui.RuntimeStatus{Installing: true, ActiveTarget: "pi", Progress: 45, Logs: []nativeui.RuntimeLog{
-			{Level: "info", Text: "下载 Git for Windows 2.47.1", Target: "git"},
-			{Level: "info", Text: "Git 安装完成", Target: "git"},
-			{Level: "info", Text: "npm install -g @mariozechner/pi-coding-agent", Target: "pi"},
+			{Level: "cmd", Text: "$ npm install -g @earendil-works/pi-coding-agent", Target: "pi"},
+			{Level: "info", Text: "resolving packages…", Target: "pi"},
+			{Level: "info", Text: "added 148 packages in 3.8s", Target: "pi"},
 		}}),
 		start: func(wb *nativeui.Workbench) {},
 	},
@@ -397,21 +407,20 @@ type labRuntime struct {
 	status nativeui.RuntimeStatus
 	wb     *nativeui.Workbench
 	cancel chan struct{}
+	world  func() labWorld
 }
 
 func newLabRuntime(base nativeui.RuntimeStatus) *labRuntime {
 	base.NodeVersion = "v22.12.0"
-	base.Mirror = "npmmirror"
+	base.Mirror = "official"
 	base.Checks = []nativeui.RuntimeCheck{
 		{ID: "node", OK: true, Summary: "Node v22.12.0", Detail: `C:\Program Files\nodejs\node.exe`},
-		{ID: "git", OK: false, Summary: "未找到 Git Bash", Detail: "PATH 中没有 bash.exe"},
-		{ID: "pi", OK: false, Summary: "未安装 Pi", Detail: "npm 全局目录中没有 @mariozechner/pi-coding-agent"},
+		{ID: "pi", OK: false, Summary: "未安装 Pi", Detail: "npm 全局目录中没有 @earendil-works/pi-coding-agent"},
 	}
 	base.Commands = map[string]string{
-		"git": "winget install --id Git.Git -e",
-		"pi":  "npm install -g @mariozechner/pi-coding-agent",
+		"pi": "npm install -g @earendil-works/pi-coding-agent",
 	}
-	return &labRuntime{status: base}
+	return &labRuntime{status: base, world: freshWorld}
 }
 
 func (r *labRuntime) bind(wb *nativeui.Workbench) { r.wb = wb }
@@ -442,6 +451,15 @@ func (r *labRuntime) Install(targets []string, mirror string) nativeui.RuntimeSt
 }
 
 func (r *labRuntime) simulate(targets []string, cancel chan struct{}) {
+	if len(targets) == 0 {
+		r.mu.Lock()
+		for _, c := range r.status.Checks {
+			if !c.OK {
+				targets = append(targets, c.ID)
+			}
+		}
+		r.mu.Unlock()
+	}
 	for _, target := range targets {
 		for p := 0; p <= 100; p += 10 {
 			select {
@@ -453,7 +471,9 @@ func (r *labRuntime) simulate(targets []string, cancel chan struct{}) {
 			r.status.ActiveTarget = target
 			r.status.Progress = p
 			if p == 0 {
-				r.status.Logs = append(r.status.Logs, nativeui.RuntimeLog{Level: "info", Text: "开始安装 " + target, Target: target})
+				r.status.Logs = append(r.status.Logs, nativeui.RuntimeLog{Level: "cmd", Text: "$ " + r.status.Commands[target], Target: target})
+			} else {
+				r.status.Logs = append(r.status.Logs, nativeui.RuntimeLog{Level: "info", Text: fmt.Sprintf("%s · %d%%", target, p), Target: target})
 			}
 			snap := r.status
 			r.mu.Unlock()
@@ -490,7 +510,6 @@ func (r *labRuntime) Cancel() {
 }
 
 func (r *labRuntime) Launch() error {
-	r.wb.ExitOnboarding()
-	r.wb.ConnectClient(newLabClient(fullWorld()))
+	r.wb.ConnectClient(newLabClient(r.world()))
 	return nil
 }

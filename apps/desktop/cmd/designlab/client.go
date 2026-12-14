@@ -46,6 +46,9 @@ type labClient struct {
 	byID     map[string]*labSession
 	handlers []func(gateway.ServerEvent)
 	seq      int
+
+	loginProvider string
+	loginKind     string
 }
 
 func newLabClient(w labWorld) *labClient {
@@ -681,6 +684,9 @@ func (c *labClient) DoJSON(_ context.Context, method, path string, body any, out
 		c.world.settings[route] = view
 		return roundTrip(view, out)
 	}
+	if handled, err := c.providerRoute(method, route, body, out); handled && method != http.MethodGet {
+		return err
+	}
 	if method != http.MethodGet || out == nil {
 		return nil
 	}
@@ -696,8 +702,6 @@ func (c *labClient) DoJSON(_ context.Context, method, path string, body any, out
 	}
 	return nil
 }
-
-func (c *labClient) StreamSSE(context.Context, string, func(string, string)) error { return nil }
 
 func (c *labClient) OnEvent(fn func(gateway.ServerEvent)) {
 	c.mu.Lock()
