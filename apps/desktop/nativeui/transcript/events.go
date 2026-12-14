@@ -502,7 +502,7 @@ func viewAskRecordRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 				style.BorderWidth(1),
 				style.BorderColor(theme.BorderSubtle),
 			).Children(func() {
-				ui.Text(locales.BoardAnswered()).Style(style.FontSize(11), style.TextColor(style.Palette.Accent), style.FontWeight(600))
+				ui.Text(locales.BoardAnswered()).Style(style.FontSize(11.5), style.TextColor(style.Palette.Accent), style.FontWeight(600))
 				for idx, item := range row.AskLines {
 					line := item
 					if len(line.Others) == 0 {
@@ -540,6 +540,17 @@ func viewAskRecordRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *R
 							style.TextColor(style.Palette.TextMuted),
 						)
 					})
+				}
+				if len(row.AskFiles) > 0 {
+					c := ui.Current()
+					ui.Row().Style(style.Gap(6), style.Wrap(true), style.MaxWidth(style.Fill)).Children(func() {
+						for idx, f := range row.AskFiles {
+							viewUserInlineChip(c, ts, fmt.Sprintf("%s:file:%d", slot.ID, idx), "paperclip", f.Name, f.Path, style.Palette.Text, nil)
+						}
+					})
+				}
+				if len(row.Images) > 0 {
+					viewImageThumbnails(st, row.ID+":img", row.Images, locales.ImageLabel(), 120, 90, ui.Cover, false)
 				}
 			})
 		})

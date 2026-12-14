@@ -8,12 +8,6 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 )
 
-type AskRecordLine struct {
-	Question string
-	Chosen   string
-	Others   []string
-}
-
 type ToolCallEntry struct {
 	CallID     string
 	ToolName   string
@@ -81,6 +75,7 @@ type TimelineRow struct {
 	Live         bool
 	LastInTurn   bool
 	AskLines     []AskRecordLine
+	AskFiles     []AttachedFile
 	Images       []gateway.ContentPart
 	UserMsg      *ParsedUserMessage
 	EventKind    string
@@ -377,13 +372,8 @@ func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTim
 					flushText(false)
 					if part.ToolName == gateway.AskToolName {
 						flushTools(false)
-						if lines, ok := askRecs[part.ToolCallID]; ok {
-							rows = append(rows, TimelineRow{
-								ID:        "ask:" + part.ToolCallID,
-								Role:      "ask",
-								AskLines:  lines,
-								Timestamp: it.Timestamp,
-							})
+						if rec, ok := askRecs[part.ToolCallID]; ok {
+							rows = append(rows, rec.row(part.ToolCallID, it.Timestamp))
 						}
 						renderedCalls[part.ToolCallID] = true
 						continue
@@ -475,13 +465,8 @@ func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTim
 			if it.ToolName == gateway.AskToolName {
 				if !renderedCalls[it.ToolCallID] {
 					flushTools(false)
-					if lines, ok := askRecs[it.ToolCallID]; ok {
-						rows = append(rows, TimelineRow{
-							ID:        "ask:" + it.ToolCallID,
-							Role:      "ask",
-							AskLines:  lines,
-							Timestamp: it.Timestamp,
-						})
+					if rec, ok := askRecs[it.ToolCallID]; ok {
+						rows = append(rows, rec.row(it.ToolCallID, it.Timestamp))
 					}
 					renderedCalls[it.ToolCallID] = true
 				}

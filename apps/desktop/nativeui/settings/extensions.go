@@ -228,7 +228,7 @@ func viewExtListRow(ts *theme.ThemeState, st *State, hub *session.Hub, e gateway
 							ui.Text(extDisplayTitle(e)).Style(style.FontSize(13.5), style.FontWeight(500), style.MaxLines(1))
 							extStateChips(ts, e, e.Error)
 							if capLabel != "" {
-								extCapabilityTrigger(e, capLabel, expanded)
+								extCapabilityTrigger(head, e, capLabel, expanded)
 							}
 						})
 						subAttrs := []style.Attr{style.FontSize(12), style.MaxLines(1), style.Font(ts.MonoFont), style.TextColor(style.Palette.TextMuted)}
@@ -247,17 +247,16 @@ func viewExtListRow(ts *theme.ThemeState, st *State, hub *session.Hub, e gateway
 					toggleExtensionEnabled(st, hub, e.Path, en.Peek())
 				})
 		})
-		ui.Dynamic(func() {
-			if !expanded() {
-				return
-			}
-			eui.DrawerRev.Get()
-			viewExtDrawer(ts, st, hub, e, eui.drawers[e.Path])
+		ui.Show(expanded, func() {
+			ui.Dynamic(func() {
+				eui.DrawerRev.Get()
+				viewExtDrawer(ts, st, hub, e, eui.drawers[e.Path])
+			})
 		})
 	})
 }
 
-func extCapabilityTrigger(e gateway.ExtensionItem, label string, expanded func() bool) {
+func extCapabilityTrigger(trigger ui.Element, e gateway.ExtensionItem, label string, expanded func() bool) {
 	dot := style.Palette.TextMuted.Alpha(0.6)
 	if e.Enabled {
 		dot = style.Palette.Success
@@ -265,14 +264,7 @@ func extCapabilityTrigger(e gateway.ExtensionItem, label string, expanded func()
 	ui.Row().Style(style.Gap(5), style.Align(style.Center), style.Padding(0, 0, 0, 4), style.NoShrink(true)).Children(func() {
 		ui.Box().Style(style.Width(6), style.Height(6), style.Radius(3), style.Background(dot), style.NoShrink(true))
 		ui.Text(label).Style(style.FontSize(12), style.TextColor(style.Palette.TextMuted))
-		theme.StaticIcon("chevron-down", 12, style.Palette.TextMuted).Style(
-			style.Dynamic(func() style.Attr {
-				if expanded() {
-					return style.Rotate(180)
-				}
-				return style.Rotate(0)
-			}),
-		)
+		expandChevron(trigger, expanded, 12)
 	})
 }
 
@@ -285,6 +277,7 @@ func viewExtDrawer(ts *theme.ThemeState, st *State, hub *session.Hub, e gateway.
 		style.Background(style.Palette.Background),
 		style.BorderWidth(1),
 		style.BorderColor(theme.BorderSubtle),
+		expandPanelMotion(),
 	).Children(func() {
 		muted := []style.Attr{style.FontSize(12), style.TextColor(style.Palette.TextMuted)}
 		switch {

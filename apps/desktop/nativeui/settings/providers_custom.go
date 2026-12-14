@@ -156,11 +156,7 @@ func viewCustomProviderAdvanced(st *State, d *CustomProviderDraft) {
 		s.Gap(6), s.Align(s.Center), s.Padding(2, 0), s.Cursor(s.CursorPointer),
 	).Children(func() {
 		ui.Text(locales.ProviderAdvanced()).Style(s.FontSize(13), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
-		ui.Show(d.AdvancedOpen.Get, func() {
-			theme.StaticIcon("chevron-down", 13.5, s.Palette.TextMuted)
-		}, func() {
-			theme.StaticIcon("chevron-right", 13.5, s.Palette.TextMuted)
-		})
+		expandChevron(cp.Trigger, d.AdvancedOpen.Get, 13.5)
 	})
 	cp.Panel(func(panel ui.Element) {
 		panel.Style(
@@ -171,6 +167,7 @@ func viewCustomProviderAdvanced(st *State, d *CustomProviderDraft) {
 			s.Background(theme.SurfaceCard),
 			s.BorderWidth(1),
 			s.BorderColor(s.Palette.Border),
+			expandPanelMotion(),
 		)
 		ui.Row().Style(s.Width(s.Fill), s.Gap(12), s.Align(s.Center)).Children(func() {
 			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(4)).Children(func() {
@@ -255,36 +252,34 @@ func viewCustomModelCard(st *State, d *CustomProviderDraft, idx int) {
 				m.Open.Set(!m.Open.Peek())
 			})
 			chev.Children(func() {
-				ui.Show(m.Open.Get, func() {
-					theme.StaticIcon("chevron-down", 13.5, s.Palette.Text)
-				}, func() {
-					theme.StaticIcon("chevron-right", 13.5, s.Palette.TextMuted)
-				})
+				expandChevron(chev, m.Open.Get, 13.5)
 			})
 		})
 		ui.Show(m.Open.Get, func() {
-			ui.Divider()
-			ui.Column().Style(s.Width(s.Fill), s.Padding(12, 14, 14, 14), s.Gap(10), s.Background(s.Palette.Background)).Children(func() {
-				ui.Row().Style(s.Width(s.Fill), s.Gap(10)).Children(func() {
-					labeledInput(locales.ProviderModelId(), m.ID, "gpt-4.1", fmt.Sprintf("cpm-id:%d", idx), false, false)
-					labeledInput(locales.ProviderDisplayName(), m.Name, locales.ProviderModelDisplayNameOptional(), fmt.Sprintf("cpm-name:%d", idx), false, false)
-				})
-				ui.Row().Style(s.Width(s.Fill), s.Gap(10)).Children(func() {
-					labeledInput(locales.ProviderContextWindow(), m.ContextWindow, "128000", fmt.Sprintf("cpm-cw:%d", idx), false, false)
-					labeledInput(locales.ProviderMaxTokens(), m.MaxTokens, "16384", fmt.Sprintf("cpm-mt:%d", idx), false, false)
-				})
-				ui.Row().Style(s.Width(s.Fill), s.Gap(10)).Children(func() {
-					labeledInput(locales.ProviderCostInput(), m.CostInput, "0", fmt.Sprintf("cpm-ci:%d", idx), false, false)
-					labeledInput(locales.ProviderCostOutput(), m.CostOutput, "0", fmt.Sprintf("cpm-co:%d", idx), false, false)
-				})
-				ui.Row().Style(s.Width(s.Fill), s.Gap(16)).Children(func() {
-					ui.Row().Style(s.Grow(1), s.Align(s.Center)).Children(func() {
-						ui.Text(locales.ProviderImageInput()).Style(s.FontSize(12.5), s.Grow(1))
-						ui.Switch(m.Image, "").Key(fmt.Sprintf("cpm-img:%d", idx)).Label(locales.ProviderImageInput())
+			ui.Column().Style(s.Width(s.Fill), expandPanelMotion()).Children(func() {
+				ui.Divider()
+				ui.Column().Style(s.Width(s.Fill), s.Padding(12, 14, 14, 14), s.Gap(10), s.Background(s.Palette.Background)).Children(func() {
+					ui.Row().Style(s.Width(s.Fill), s.Gap(10)).Children(func() {
+						labeledInput(locales.ProviderModelId(), m.ID, "gpt-4.1", fmt.Sprintf("cpm-id:%d", idx), false, false)
+						labeledInput(locales.ProviderDisplayName(), m.Name, locales.ProviderModelDisplayNameOptional(), fmt.Sprintf("cpm-name:%d", idx), false, false)
 					})
-					ui.Row().Style(s.Grow(1), s.Align(s.Center)).Children(func() {
-						ui.Text(locales.ProviderReasoning()).Style(s.FontSize(12.5), s.Grow(1))
-						ui.Switch(m.Reasoning, "").Key(fmt.Sprintf("cpm-rea:%d", idx)).Label(locales.ProviderReasoning())
+					ui.Row().Style(s.Width(s.Fill), s.Gap(10)).Children(func() {
+						labeledInput(locales.ProviderContextWindow(), m.ContextWindow, "128000", fmt.Sprintf("cpm-cw:%d", idx), false, false)
+						labeledInput(locales.ProviderMaxTokens(), m.MaxTokens, "16384", fmt.Sprintf("cpm-mt:%d", idx), false, false)
+					})
+					ui.Row().Style(s.Width(s.Fill), s.Gap(10)).Children(func() {
+						labeledInput(locales.ProviderCostInput(), m.CostInput, "0", fmt.Sprintf("cpm-ci:%d", idx), false, false)
+						labeledInput(locales.ProviderCostOutput(), m.CostOutput, "0", fmt.Sprintf("cpm-co:%d", idx), false, false)
+					})
+					ui.Row().Style(s.Width(s.Fill), s.Gap(16)).Children(func() {
+						ui.Row().Style(s.Grow(1), s.Align(s.Center)).Children(func() {
+							ui.Text(locales.ProviderImageInput()).Style(s.FontSize(12.5), s.Grow(1))
+							ui.Switch(m.Image, "").Key(fmt.Sprintf("cpm-img:%d", idx)).Label(locales.ProviderImageInput())
+						})
+						ui.Row().Style(s.Grow(1), s.Align(s.Center)).Children(func() {
+							ui.Text(locales.ProviderReasoning()).Style(s.FontSize(12.5), s.Grow(1))
+							ui.Switch(m.Reasoning, "").Key(fmt.Sprintf("cpm-rea:%d", idx)).Label(locales.ProviderReasoning())
+						})
 					})
 				})
 			})

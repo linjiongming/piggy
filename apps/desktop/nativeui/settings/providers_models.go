@@ -274,16 +274,14 @@ func viewProviderModelRow(ts *theme.ThemeState, st *State, hub *session.Hub, pro
 				s.Width(24), s.Height(24), s.Radius(6), s.Justify(s.Center), s.Align(s.Center), s.Cursor(s.CursorPointer), s.NoShrink(true), s.Hover(s.Background(theme.HoverBg)),
 			).OnClick(toggleExpand)
 			chevBtn.Children(func() {
-				ui.Show(func() bool { return pui.ExpandedModelID.Get() == modelKey }, func() {
-					theme.StaticIcon("chevron-down", 13.5, s.Palette.Text)
-				}, func() {
-					theme.StaticIcon("chevron-right", 13.5, s.Palette.TextMuted)
-				})
+				expandChevron(chevBtn, func() bool { return pui.ExpandedModelID.Get() == modelKey }, 13.5)
 			})
 		})
 		ui.Show(func() bool { return pui.ExpandedModelID.Get() == modelKey }, func() {
-			ui.Divider()
-			viewModelParamsForm(ts, st, hub, prov, model)
+			ui.Column().Style(s.Width(s.Fill), expandPanelMotion()).Children(func() {
+				ui.Divider()
+				viewModelParamsForm(ts, st, hub, prov, model)
+			})
 		})
 	})
 }
@@ -377,11 +375,7 @@ func viewModelParamsForm(ts *theme.ThemeState, st *State, hub *session.Hub, prov
 			s.Gap(6), s.Align(s.Center), s.Padding(2, 0), s.Cursor(s.CursorPointer),
 		).Children(func() {
 			ui.Text(locales.ProviderAdvancedParams()).Style(s.FontSize(12.5), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
-			ui.Show(d.AdvancedOpen.Get, func() {
-				theme.StaticIcon("chevron-down", 13, s.Palette.TextMuted)
-			}, func() {
-				theme.StaticIcon("chevron-right", 13, s.Palette.TextMuted)
-			})
+			expandChevron(cp.Trigger, d.AdvancedOpen.Get, 13)
 			ui.Dynamic(func() {
 				pui.ParamsRev.Get()
 				n := len(d.Sampling)
@@ -397,7 +391,7 @@ func viewModelParamsForm(ts *theme.ThemeState, st *State, hub *session.Hub, prov
 			})
 		})
 		cp.Panel(func(panel ui.Element) {
-			panel.Style(s.Width(s.Fill), s.Padding(10, 0, 0, 0))
+			panel.Style(s.Width(s.Fill), s.Padding(10, 0, 0, 0), expandPanelMotion())
 			ui.Column().Style(
 				s.Width(s.Fill),
 				s.Padding(14),
