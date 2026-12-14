@@ -61,7 +61,7 @@ type State struct {
 	Activity         *ui.Signal[*gateway.SessionActivity]
 	ActivityLabel    *ui.Signal[string]
 	ActivityOverride *ui.Signal[string]
-	TurnActive       *ui.Signal[bool]
+	ClockRunning     *ui.Signal[bool]
 	ClockSig         *ui.Signal[int64]
 	LightboxOpen     *ui.Signal[bool]
 	LightboxImages   *ui.Signal[[]LightboxImage]
@@ -108,7 +108,7 @@ func NewState(hub *session.Hub, openExternal func(string)) *State {
 		Activity:         ui.NewSignalFunc[*gateway.SessionActivity](nil, activityEqual),
 		ActivityLabel:    ui.NewSignal(locales.ActivityWorking()),
 		ActivityOverride: ui.NewSignal(""),
-		TurnActive:       ui.NewSignal(false),
+		ClockRunning:     ui.NewSignal(false),
 		ClockSig:         ui.NewSignal(time.Now().UnixMilli()),
 		LightboxOpen:     ui.NewSignal(false),
 		LightboxImages:   ui.NewSignalFunc([]LightboxImage(nil), nil),
@@ -214,7 +214,16 @@ func (s *State) SyncStatus(hub *session.Hub) {
 	} else {
 		s.ActivityLabel.Set(locales.ActivityWorking())
 	}
-	s.TurnActive.Set(hub.CurrentPhase() == "turn" || act != nil)
+	s.ClockRunning.Set(hub.CurrentPhase() == "turn" || act != nil || s.liveElapsed())
+}
+
+func (s *State) liveElapsed() bool {
+	for _, slot := range s.slots {
+		if slot.Streaming.Peek() || slot.Row.Peek().Live {
+			return true
+		}
+	}
+	return false
 }
 
 func activityEqual(a, b *gateway.SessionActivity) bool {
