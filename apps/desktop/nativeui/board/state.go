@@ -155,6 +155,9 @@ func (s *State) SubmitAskBoard(hub *session.Hub, b *session.Board) {
 
 func (s *State) DismissAskBoard(hub *session.Hub, id string) {
 	s.Done[id] = true
+	s.Custom.Set("")
+	s.InputKey = ""
+	hub.DeclineAsk(id)
 	s.SyncHub(hub)
 	s.bump()
 }

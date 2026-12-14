@@ -67,9 +67,16 @@ func viewCheckIndicator(picked func() bool) {
 	})
 }
 
+func viewQuestionTitle(question string) {
+	ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(8), s.Align(s.Start), s.Padding(3, 0, 0, 0)).Children(func() {
+		theme.StaticIcon("message-circle-question", 16, s.Palette.Accent).Style(s.Margin(3, 0, 0, 0))
+		ui.Text(question).Style(s.FontWeight(600), s.FontSize(14.5), s.Grow(1), s.MinWidth(0))
+	})
+}
+
 func viewSelect(st *State, b *session.Board, q session.BoardQuestion, submit, cancel func()) {
-	ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
-		ui.Text(q.Question).Style(s.FontWeight(600), s.FontSize(14.5), s.Grow(1), s.MinWidth(0))
+	ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Start)).Children(func() {
+		viewQuestionTitle(q.Question)
 		theme.IconButton("x", locales.CommonCancel()).Key("board-cancel").OnClick(cancel)
 	})
 	ui.Column().Style(s.Width(s.Fill), s.Gap(6)).Children(func() {

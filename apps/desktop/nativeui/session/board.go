@@ -189,6 +189,9 @@ func AskBoard(items []gateway.TranscriptItem) *Board {
 		}
 	}
 	call := items[index]
+	if answers, declined := parseAskDetails(call.Details); declined || len(answers) > 0 {
+		return nil
+	}
 	raw := findAskInput(items, index, call.ToolCallID)
 	if len(raw) == 0 {
 		raw = call.Input

@@ -49,7 +49,7 @@ func (sl *RowSlot) update(r session.TimelineRow) {
 		}
 	case "ask":
 		cur := sl.Row.Peek()
-		if askRowChanged(cur.AskLines, r.AskLines) || !slices.Equal(cur.AskFiles, r.AskFiles) || len(cur.Images) != len(r.Images) {
+		if askRowChanged(cur.AskLines, r.AskLines) || cur.AskDeclined != r.AskDeclined || !slices.Equal(cur.AskFiles, r.AskFiles) || len(cur.Images) != len(r.Images) {
 			sl.Row.Set(r)
 		}
 	}

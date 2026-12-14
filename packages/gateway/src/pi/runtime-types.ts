@@ -74,6 +74,7 @@ export interface SessionRuntime {
   extensionDialogs(): ExtensionUiDialog[]
   stopTask(taskId: string): void
   recordAskAnswers(toolCallId: string, answers: unknown): Promise<void>
+  declineAsk(toolCallId: string): Promise<void>
   hasRunningTasks(): boolean
   dispose(): Promise<void>
 }

@@ -54,6 +54,7 @@ type RunCommand =
   | "reload"
   | "stop_task"
   | "record_ask_answers"
+  | "decline_ask"
 
 function toMetadata(snapshot: SessionSnapshot): SessionMetadata {
   return {
@@ -150,6 +151,8 @@ export class LiveSessions {
         return this.run(connection, command, (runtime) =>
           runtime.recordAskAnswers(command.toolCallId, command.answers),
         )
+      case "decline_ask":
+        return this.run(connection, command, (runtime) => runtime.declineAsk(command.toolCallId))
       case "extension_ui_response":
         this.attached(connection, command.sessionId).runtime.respondExtensionUi(command.response)
         return { command: "extension_ui_response", sessionId: command.sessionId }

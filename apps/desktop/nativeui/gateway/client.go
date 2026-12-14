@@ -59,6 +59,7 @@ type GatewayClient interface {
 	Compact(ctx context.Context, sessionID, instructions string) (*SessionSnapshot, error)
 	Reload(ctx context.Context, sessionID string) (*SessionSnapshot, error)
 	RecordAskAnswers(ctx context.Context, sessionID, toolCallID string, answers []AskAnswer) (*SessionSnapshot, error)
+	DeclineAsk(ctx context.Context, sessionID, toolCallID string) (*SessionSnapshot, error)
 	RespondExtensionUI(ctx context.Context, sessionID string, resp ExtensionUIResponse) error
 	WatchSession(ctx context.Context, sessionID string) error
 	UnwatchSession(ctx context.Context, sessionID string) error

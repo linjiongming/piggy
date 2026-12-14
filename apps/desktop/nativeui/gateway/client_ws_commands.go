@@ -217,6 +217,18 @@ func (c *WSGatewayClient) RecordAskAnswers(ctx context.Context, sessionID, toolC
 	return res.Session, nil
 }
 
+func (c *WSGatewayClient) DeclineAsk(ctx context.Context, sessionID, toolCallID string) (*SessionSnapshot, error) {
+	res, err := c.request(ctx, map[string]any{
+		"command":    "decline_ask",
+		"sessionId":  sessionID,
+		"toolCallId": toolCallID,
+	})
+	if err != nil || res == nil {
+		return nil, err
+	}
+	return res.Session, nil
+}
+
 func (c *WSGatewayClient) RespondExtensionUI(ctx context.Context, sessionID string, resp ExtensionUIResponse) error {
 	_, err := c.request(ctx, map[string]any{
 		"command":   "extension_ui_response",

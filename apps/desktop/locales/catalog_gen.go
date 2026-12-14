@@ -526,18 +526,6 @@ func (msgs Messages) SidebarLabel() string {
 	return Catalog.Format(msgs.locale, "sidebarLabel", nil)
 }
 
-// BoardNeedsConfirm says "Needs confirmation"
-// in the language the app shows.
-func BoardNeedsConfirm() string {
-	return i18n.Say(func(l string) string { return In(l).BoardNeedsConfirm() })
-}
-
-// BoardNeedsConfirm says "Needs confirmation"
-// in the language of msgs.
-func (msgs Messages) BoardNeedsConfirm() string {
-	return Catalog.Format(msgs.locale, "boardNeedsConfirm", nil)
-}
-
 // BoardPrev says "Previous question"
 // in the language the app shows.
 func BoardPrev() string {
@@ -2012,6 +2000,18 @@ func BoardAnswered() string {
 // in the language of msgs.
 func (msgs Messages) BoardAnswered() string {
 	return Catalog.Format(msgs.locale, "boardAnswered", nil)
+}
+
+// BoardDeclined says "Declined"
+// in the language the app shows.
+func BoardDeclined() string {
+	return i18n.Say(func(l string) string { return In(l).BoardDeclined() })
+}
+
+// BoardDeclined says "Declined"
+// in the language of msgs.
+func (msgs Messages) BoardDeclined() string {
+	return Catalog.Format(msgs.locale, "boardDeclined", nil)
 }
 
 // BoardOtherOptions says "Other options: {options}"

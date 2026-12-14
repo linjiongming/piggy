@@ -161,6 +161,7 @@ export type Command =
       toolCallId: string
       answers: AskAnswer[]
     }
+  | { command: "decline_ask"; sessionId: string; toolCallId: string }
   /** 按需盯住一个会话文件：外部进程（如 Pi TUI）往里追加时推 session_file_changed。 */
   | { command: "watch_session"; sessionId: string }
   | { command: "unwatch_session"; sessionId: string }
