@@ -404,7 +404,7 @@ func viewGitFeed(ts *theme.ThemeState, st *State, hub *session.Hub, actions Acti
 			style.Width(style.Fill),
 			style.Grow(1),
 			style.MinHeight(0),
-			style.Padding(8, 10, 16, 10),
+			style.Padding(8, 8, 16, 8),
 			style.Gap(6),
 		)
 	})

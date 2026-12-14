@@ -110,9 +110,12 @@ func viewPaneSplit(st *State, rail, main func()) {
 			var dragging bool
 			var lastX float32
 			ui.Box().Key("ws-tree-resize").Label(locales.SidebarResize()).Style(
+				style.Position(style.Absolute),
+				style.Left(func() float32 { return slotW() - 3 }),
+				style.Top(0),
+				style.Bottom(0),
 				style.Width(6),
-				style.Height(style.Fill),
-				style.NoShrink(true),
+				style.ZIndex(5),
 				style.Cursor(style.CursorResizeEW),
 			).OnPointer(func(ev ui.PointerEvent) {
 				switch ev.Kind {
