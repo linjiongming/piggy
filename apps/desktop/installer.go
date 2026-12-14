@@ -12,7 +12,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
-	"slices"
 	"strings"
 	"sync"
 
@@ -21,11 +20,9 @@ import (
 )
 
 const (
-	portableNodeVersion  = "24.22.1"
-	gitForWindowsTag     = "v2.56.1.windows.2"
-	gitForWindowsVersion = "2.56.1.2"
-	officialNpmRegistry  = "https://registry.npmjs.org"
-	cnNpmRegistry        = "https://registry.npmmirror.com"
+	portableNodeVersion = "24.22.1"
+	officialNpmRegistry = "https://registry.npmjs.org"
+	cnNpmRegistry       = "https://registry.npmmirror.com"
 )
 
 type RuntimeLogLine struct {
@@ -102,18 +99,6 @@ func portableNodeDownloadURL(goarch string, mirror string) string {
 	return fmt.Sprintf("%s/v%s/node-v%s-win-%s.zip", base, portableNodeVersion, portableNodeVersion, arch)
 }
 
-func gitForWindowsDownloadURL(goarch string, mirror string) string {
-	arch := "64-bit"
-	if goarch == "arm64" {
-		arch = "arm64"
-	}
-	fileName := fmt.Sprintf("Git-%s-%s.exe", gitForWindowsVersion, arch)
-	if mirror == "cn" {
-		return fmt.Sprintf("https://registry.npmmirror.com/-/binary/git-for-windows/%s/%s", gitForWindowsTag, fileName)
-	}
-	return fmt.Sprintf("https://github.com/git-for-windows/git/releases/download/%s/%s", gitForWindowsTag, fileName)
-}
-
 func hasWingetOnWindows() bool {
 	if runtime.GOOS != "windows" {
 		return false
@@ -136,29 +121,24 @@ func installCommandsForEnv(goos string, mirror string, goarch string, hasWinget 
 	case "windows":
 		if !hasWinget {
 			nodeURL := portableNodeDownloadURL(goarch, mirror)
-			gitURL := gitForWindowsDownloadURL(goarch, mirror)
 			return map[string]string{
-				"node":  fmt.Sprintf(`mkdir "%%LOCALAPPDATA%%\piggy\node" 2>nul & curl.exe -fL %s -o "%%TEMP%%\piggy-node.zip" && tar.exe -xf "%%TEMP%%\piggy-node.zip" --strip-components=1 -C "%%LOCALAPPDATA%%\piggy\node"`, nodeURL),
-				"pi":    piCmd,
-				"shell": fmt.Sprintf(`curl.exe -fL %s -o "%%TEMP%%\git-setup.exe" && "%%TEMP%%\git-setup.exe" /CURRENTUSER /VERYSILENT /NORESTART`, gitURL),
+				"node": fmt.Sprintf(`mkdir "%%LOCALAPPDATA%%\piggy\node" 2>nul & curl.exe -fL %s -o "%%TEMP%%\piggy-node.zip" && tar.exe -xf "%%TEMP%%\piggy-node.zip" --strip-components=1 -C "%%LOCALAPPDATA%%\piggy\node"`, nodeURL),
+				"pi":   piCmd,
 			}
 		}
 		return map[string]string{
-			"node":  "winget install -e --id OpenJS.NodeJS.LTS --silent",
-			"pi":    piCmd,
-			"shell": "winget install -e --id Git.Git --silent",
+			"node": "winget install -e --id OpenJS.NodeJS.LTS --silent",
+			"pi":   piCmd,
 		}
 	case "darwin":
 		return map[string]string{
-			"node":  "brew install node",
-			"pi":    piCmd,
-			"shell": "",
+			"node": "brew install node",
+			"pi":   piCmd,
 		}
 	default:
 		return map[string]string{
-			"node":  "curl -fsSL https://fnm.vercel.app/install | bash && fnm install 24",
-			"pi":    piCmd,
-			"shell": "",
+			"node": "curl -fsSL https://fnm.vercel.app/install | bash && fnm install 24",
+			"pi":   piCmd,
 		}
 	}
 }
@@ -303,8 +283,6 @@ func normalizeInstallTargets(requested []string, report PreflightReport) []strin
 					want["node"] = true
 				case "pi", "pi-exports", "session-version":
 					want["pi"] = true
-				case "shell":
-					want["shell"] = true
 				}
 			}
 		}
@@ -317,7 +295,7 @@ func normalizeInstallTargets(requested []string, report PreflightReport) []strin
 		}
 	}
 	var ordered []string
-	for _, key := range []string{"node", "pi", "shell"} {
+	for _, key := range []string{"node", "pi"} {
 		if want[key] {
 			ordered = append(ordered, key)
 		}
@@ -329,15 +307,6 @@ func hasCheck(report PreflightReport, id string) bool {
 	for _, c := range report.Checks {
 		if c.ID == id {
 			return true
-		}
-	}
-	return false
-}
-
-func checkFailed(report PreflightReport, id string) bool {
-	for _, c := range report.Checks {
-		if c.ID == id {
-			return !c.OK
 		}
 	}
 	return false
@@ -355,8 +324,7 @@ func (r *RuntimeInstaller) runInstallSequence(ctx context.Context, targets []str
 		r.emitState(snap)
 	}()
 
-	for idx := 0; idx < len(targets); idx++ {
-		target := targets[idx]
+	for idx, target := range targets {
 		if ctx.Err() != nil {
 			r.setError(locales.InstallCancelled())
 			return
@@ -369,8 +337,6 @@ func (r *RuntimeInstaller) runInstallSequence(ctx context.Context, targets []str
 			err = r.installNode(ctx, mirror)
 		case "pi":
 			err = r.installPi(ctx, mirror)
-		case "shell":
-			err = r.installGitBash(ctx, mirror)
 		}
 		if err != nil {
 			if errors.Is(ctx.Err(), context.Canceled) {
@@ -384,11 +350,8 @@ func (r *RuntimeInstaller) runInstallSequence(ctx context.Context, targets []str
 			return
 		}
 		r.setStep(target, 100)
-		shellPending := slices.Contains(targets, "shell")
-		if idx < len(targets)-1 || !shellPending {
-			if snap := r.Check(); !shellPending && checkFailed(snap.Report, "shell") {
-				targets = append(targets, "shell")
-			}
+		if idx < len(targets)-1 {
+			r.Check()
 		}
 	}
 
@@ -681,88 +644,5 @@ func (r *RuntimeInstaller) installPi(ctx context.Context, mirror string) error {
 		return errors.New(locales.InstallPiFailed(err.Error()))
 	}
 	r.appendLog("ok", locales.InstallPiDone(), "pi")
-	return nil
-}
-
-func findGitBashWindows() string {
-	var candidates []string
-	if pf := os.Getenv("ProgramFiles"); pf != "" {
-		candidates = append(candidates, filepath.Join(pf, "Git", "bin", "bash.exe"))
-	}
-	if pf86 := os.Getenv("ProgramFiles(x86)"); pf86 != "" {
-		candidates = append(candidates, filepath.Join(pf86, "Git", "bin", "bash.exe"))
-	}
-	if local := os.Getenv("LOCALAPPDATA"); local != "" {
-		candidates = append(candidates, filepath.Join(local, "Programs", "Git", "bin", "bash.exe"))
-	}
-	for _, candidate := range candidates {
-		if info, err := os.Stat(candidate); err == nil && !info.IsDir() {
-			return candidate
-		}
-	}
-	if gitPath, err := exec.LookPath("git"); err == nil {
-		bash := filepath.Join(filepath.Dir(filepath.Dir(gitPath)), "bin", "bash.exe")
-		if info, err := os.Stat(bash); err == nil && !info.IsDir() {
-			return bash
-		}
-	}
-	return ""
-}
-
-func (r *RuntimeInstaller) installGitBash(ctx context.Context, mirror string) error {
-	if runtime.GOOS != "windows" {
-		return nil
-	}
-	if winget, err := exec.LookPath("winget"); err == nil {
-		err := r.streamCommand(
-			ctx,
-			"shell",
-			"",
-			winget,
-			"install", "-e", "--id", "Git.Git",
-			"--accept-package-agreements", "--accept-source-agreements", "--silent",
-		)
-		if err == nil {
-			refreshSystemPath()
-			if findGitBashWindows() != "" {
-				r.appendLog("ok", locales.InstallGitBashDone(), "shell")
-				return nil
-			}
-		} else if errors.Is(ctx.Err(), context.Canceled) {
-			return err
-		}
-		r.appendLog("info", locales.InstallGitWingetFallback(), "shell")
-	}
-	return r.installGitForWindowsDirect(ctx, mirror)
-}
-
-func (r *RuntimeInstaller) installGitForWindowsDirect(ctx context.Context, mirror string) error {
-	downloadURL := gitForWindowsDownloadURL(runtime.GOARCH, mirror)
-	tmpPath, err := r.downloadToTempFile(ctx, "shell", downloadURL, "piggy-git-*.exe")
-	if err != nil {
-		return errors.New(locales.InstallGitDownloadFailed(err.Error()))
-	}
-	defer os.Remove(tmpPath)
-
-	r.setStep("shell", 80)
-	r.appendLog("info", locales.InstallGitSilent(), "shell")
-	if err := r.streamCommand(
-		ctx,
-		"shell",
-		"",
-		tmpPath,
-		"/CURRENTUSER",
-		"/VERYSILENT",
-		"/NORESTART",
-		"/NOCANCEL",
-		"/SP-",
-	); err != nil {
-		return errors.New(locales.InstallGitBashFailed(err.Error()))
-	}
-	refreshSystemPath()
-	if findGitBashWindows() == "" {
-		return errors.New(locales.InstallGitBashMissing())
-	}
-	r.appendLog("ok", locales.InstallGitBashDone(), "shell")
 	return nil
 }

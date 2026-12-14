@@ -46,6 +46,7 @@ import { createDefaultRuntime, serializeEntries } from "./service-support.js"
 import { exportSessionFile, type ExportedSession, type ExportFormat } from "./session-export.js"
 import { isTurnUnfinished } from "./turn-state.js"
 import { McpCli } from "./mcp-cli.js"
+import { shellToolsOption } from "./shell-tools.js"
 import { WorkspaceResources } from "./workspace-resources.js"
 import type { LoadedCapabilities } from "./extension-detail.js"
 import { createResourceLoader } from "./resource-loader.js"
@@ -377,6 +378,7 @@ export class PiHostService implements SessionService {
         ...(loader ? { resourceLoader: loader } : {}),
         ...(model ? { model } : {}),
         ...(options.thinkingLevel ? { thinkingLevel: options.thinkingLevel } : {}),
+        ...shellToolsOption(cwd, this.options.agentDir),
       })
       return await this.trackSession(session)
     } catch (error) {
@@ -459,6 +461,7 @@ export class PiHostService implements SessionService {
       modelRuntime: runtime,
       sessionManager: manager,
       ...(loader ? { resourceLoader: loader } : {}),
+      ...shellToolsOption(cwd, this.options.agentDir),
     })
     return await this.trackSession(session, openedUnfinished, options.takeover)
   }

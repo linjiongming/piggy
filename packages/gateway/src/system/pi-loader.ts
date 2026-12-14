@@ -177,25 +177,32 @@ export async function verifyPiRuntime(
     })
 
     if (process.platform === "win32") {
-      const getShellConfig = codingAgent.getShellConfig as (() => { shell?: string }) | undefined
+      const getShellConfig = codingAgent.getShellConfig as () => { shell: string }
+      const getPowerShellConfig = codingAgent.getPowerShellConfig as () => { shell: string }
 
       try {
-        const shellInfo = getShellConfig?.()
-        const shellPath = shellInfo?.shell
-        const shellOk = Boolean(shellPath && existsSync(shellPath))
         checks.push({
           id: "shell",
-          ok: shellOk,
-          summary: shellOk ? `Shell 就绪` : "未检测到 Git Bash，bash 工具将不可用",
-          detail: shellPath ?? "请安装 Git for Windows 并确保 Git\\bin\\bash.exe 存在。",
+          ok: true,
+          summary: "Shell 就绪",
+          detail: getShellConfig().shell,
         })
-      } catch (error) {
-        checks.push({
-          id: "shell",
-          ok: false,
-          summary: "未检测到 Git Bash，bash 工具将不可用",
-          detail: error instanceof Error ? error.message : String(error),
-        })
+      } catch {
+        try {
+          checks.push({
+            id: "shell",
+            ok: true,
+            summary: "命令改用 PowerShell 执行",
+            detail: getPowerShellConfig().shell,
+          })
+        } catch (error) {
+          checks.push({
+            id: "shell",
+            ok: false,
+            summary: "未检测到 Git Bash 与 PowerShell，命令工具将不可用",
+            detail: error instanceof Error ? error.message : String(error),
+          })
+        }
       }
     }
   } catch (error) {

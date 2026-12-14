@@ -62,45 +62,30 @@ func TestNormalizeInstallTargets(t *testing.T) {
 		OK: false,
 		Checks: []RuntimeCheckItem{
 			{ID: "node", OK: false},
-			{ID: "shell", OK: false},
 		},
 	}
 	got := normalizeInstallTargets(nil, report)
-	if len(got) != 3 || got[0] != "node" || got[1] != "pi" || got[2] != "shell" {
+	if len(got) != 2 || got[0] != "node" || got[1] != "pi" {
 		t.Fatalf("unexpected target order: %v", got)
 	}
-	ordered := normalizeInstallTargets([]string{"shell", "pi", "node"}, report)
-	if len(ordered) != 3 || ordered[0] != "node" || ordered[1] != "pi" || ordered[2] != "shell" {
-		t.Fatalf("expected dependency order node->pi->shell, got %v", ordered)
+	ordered := normalizeInstallTargets([]string{"pi", "node"}, report)
+	if len(ordered) != 2 || ordered[0] != "node" || ordered[1] != "pi" {
+		t.Fatalf("expected dependency order node->pi, got %v", ordered)
 	}
 }
 
 func TestInstallCommandsFor(t *testing.T) {
 	cmds := installCommandsFor("windows", "cn")
-	if cmds["node"] == "" || cmds["shell"] == "" {
-		t.Fatalf("expected windows node and shell commands: %+v", cmds)
+	if cmds["node"] == "" || cmds["shell"] != "" {
+		t.Fatalf("expected windows node command and no shell command: %+v", cmds)
 	}
 	if cmds["pi"] != "npm install -g @earendil-works/pi-coding-agent --registry="+cnNpmRegistry {
 		t.Fatalf("unexpected cn pi command: %q", cmds["pi"])
 	}
 
 	noWinget := installCommandsForEnv("windows", "cn", "amd64", false)
-	if strings.Contains(noWinget["node"], "winget") || strings.Contains(noWinget["shell"], "winget") {
+	if strings.Contains(noWinget["node"], "winget") {
 		t.Fatalf("expected winget-free fallback commands, got %+v", noWinget)
-	}
-	if !strings.Contains(noWinget["shell"], "registry.npmmirror.com") || !strings.Contains(noWinget["shell"], "/CURRENTUSER") {
-		t.Fatalf("unexpected winget-free cn git command: %q", noWinget["shell"])
-	}
-}
-
-func TestGitForWindowsDownloadURL(t *testing.T) {
-	official64 := gitForWindowsDownloadURL("amd64", "official")
-	if !strings.HasPrefix(official64, "https://github.com/git-for-windows/git/releases/download/") || !strings.HasSuffix(official64, "-64-bit.exe") {
-		t.Fatalf("unexpected official x64 git url: %q", official64)
-	}
-	cnArm := gitForWindowsDownloadURL("arm64", "cn")
-	if !strings.HasPrefix(cnArm, "https://registry.npmmirror.com/-/binary/git-for-windows/") || !strings.HasSuffix(cnArm, "-arm64.exe") {
-		t.Fatalf("unexpected cn arm64 git url: %q", cnArm)
 	}
 }
 
