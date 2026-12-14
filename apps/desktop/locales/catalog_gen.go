@@ -1438,42 +1438,6 @@ func (msgs Messages) QuitMessage() string {
 	return Catalog.Format(msgs.locale, "quitMessage", nil)
 }
 
-// OnboardingHeading says "Prepare for the first launch"
-// in the language the app shows.
-func OnboardingHeading() string {
-	return i18n.Say(func(l string) string { return In(l).OnboardingHeading() })
-}
-
-// OnboardingHeading says "Prepare for the first launch"
-// in the language of msgs.
-func (msgs Messages) OnboardingHeading() string {
-	return Catalog.Format(msgs.locale, "onboardingHeading", nil)
-}
-
-// OnboardingIntro says "piggy uses the Node.js and Pi CLI sessions already on this computer. It does not need the cloud and has no private to…"
-// in the language the app shows.
-func OnboardingIntro() string {
-	return i18n.Say(func(l string) string { return In(l).OnboardingIntro() })
-}
-
-// OnboardingIntro says "piggy uses the Node.js and Pi CLI sessions already on this computer. It does not need the cloud and has no private to…"
-// in the language of msgs.
-func (msgs Messages) OnboardingIntro() string {
-	return Catalog.Format(msgs.locale, "onboardingIntro", nil)
-}
-
-// OnboardingChecks says "Checks"
-// in the language the app shows.
-func OnboardingChecks() string {
-	return i18n.Say(func(l string) string { return In(l).OnboardingChecks() })
-}
-
-// OnboardingChecks says "Checks"
-// in the language of msgs.
-func (msgs Messages) OnboardingChecks() string {
-	return Catalog.Format(msgs.locale, "onboardingChecks", nil)
-}
-
 // OnboardingMirrorOfficial says "Official"
 // in the language the app shows.
 func OnboardingMirrorOfficial() string {
@@ -1510,13 +1474,13 @@ func (msgs Messages) OnboardingRecheck() string {
 	return Catalog.Format(msgs.locale, "onboardingRecheck", nil)
 }
 
-// OnboardingMissing says "Missing"
+// OnboardingMissing says "Not found"
 // in the language the app shows.
 func OnboardingMissing() string {
 	return i18n.Say(func(l string) string { return In(l).OnboardingMissing() })
 }
 
-// OnboardingMissing says "Missing"
+// OnboardingMissing says "Not found"
 // in the language of msgs.
 func (msgs Messages) OnboardingMissing() string {
 	return Catalog.Format(msgs.locale, "onboardingMissing", nil)
@@ -1534,30 +1498,6 @@ func (msgs Messages) OnboardingReady() string {
 	return Catalog.Format(msgs.locale, "onboardingReady", nil)
 }
 
-// OnboardingCopyCommand says "Copy command"
-// in the language the app shows.
-func OnboardingCopyCommand() string {
-	return i18n.Say(func(l string) string { return In(l).OnboardingCopyCommand() })
-}
-
-// OnboardingCopyCommand says "Copy command"
-// in the language of msgs.
-func (msgs Messages) OnboardingCopyCommand() string {
-	return Catalog.Format(msgs.locale, "onboardingCopyCommand", nil)
-}
-
-// OnboardingCopiedCommand says "Copied the {name} install command"
-// in the language the app shows.
-func OnboardingCopiedCommand(name string) string {
-	return i18n.Say(func(l string) string { return In(l).OnboardingCopiedCommand(name) })
-}
-
-// OnboardingCopiedCommand says "Copied the {name} install command"
-// in the language of msgs.
-func (msgs Messages) OnboardingCopiedCommand(name string) string {
-	return Catalog.Format(msgs.locale, "onboardingCopiedCommand", map[string]any{"name": name})
-}
-
 // OnboardingInstalling says "Installing {target} ({progress}%)…"
 // in the language the app shows.
 func OnboardingInstalling(target string, progress int) string {
@@ -1570,40 +1510,16 @@ func (msgs Messages) OnboardingInstalling(target string, progress int) string {
 	return Catalog.Format(msgs.locale, "onboardingInstalling", map[string]any{"target": target, "progress": progress})
 }
 
-// OnboardingCancelInstall says "Cancel installation"
+// OnboardingCancelInstall says "Stop installing"
 // in the language the app shows.
 func OnboardingCancelInstall() string {
 	return i18n.Say(func(l string) string { return In(l).OnboardingCancelInstall() })
 }
 
-// OnboardingCancelInstall says "Cancel installation"
+// OnboardingCancelInstall says "Stop installing"
 // in the language of msgs.
 func (msgs Messages) OnboardingCancelInstall() string {
 	return Catalog.Format(msgs.locale, "onboardingCancelInstall", nil)
-}
-
-// OnboardingInstallMissing says "Install missing components"
-// in the language the app shows.
-func OnboardingInstallMissing() string {
-	return i18n.Say(func(l string) string { return In(l).OnboardingInstallMissing() })
-}
-
-// OnboardingInstallMissing says "Install missing components"
-// in the language of msgs.
-func (msgs Messages) OnboardingInstallMissing() string {
-	return Catalog.Format(msgs.locale, "onboardingInstallMissing", nil)
-}
-
-// OnboardingLaunch says "Open workbench"
-// in the language the app shows.
-func OnboardingLaunch() string {
-	return i18n.Say(func(l string) string { return In(l).OnboardingLaunch() })
-}
-
-// OnboardingLaunch says "Open workbench"
-// in the language of msgs.
-func (msgs Messages) OnboardingLaunch() string {
-	return Catalog.Format(msgs.locale, "onboardingLaunch", nil)
 }
 
 // OnboardingLaunchFailed says "Cannot start: {error}"
@@ -1618,16 +1534,1012 @@ func (msgs Messages) OnboardingLaunchFailed(error string) string {
 	return Catalog.Format(msgs.locale, "onboardingLaunchFailed", map[string]any{"error": error})
 }
 
-// OnboardingLog says "Installation log"
+// OnboardingStepScript says "Step {index} · {name}"
 // in the language the app shows.
-func OnboardingLog() string {
-	return i18n.Say(func(l string) string { return In(l).OnboardingLog() })
+func OnboardingStepScript(index string, name string) string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingStepScript(index, name) })
 }
 
-// OnboardingLog says "Installation log"
+// OnboardingStepScript says "Step {index} · {name}"
 // in the language of msgs.
-func (msgs Messages) OnboardingLog() string {
-	return Catalog.Format(msgs.locale, "onboardingLog", nil)
+func (msgs Messages) OnboardingStepScript(index string, name string) string {
+	return Catalog.Format(msgs.locale, "onboardingStepScript", map[string]any{"index": index, "name": name})
+}
+
+// OnboardingScriptWelcome says "Welcome"
+// in the language the app shows.
+func OnboardingScriptWelcome() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingScriptWelcome() })
+}
+
+// OnboardingScriptWelcome says "Welcome"
+// in the language of msgs.
+func (msgs Messages) OnboardingScriptWelcome() string {
+	return Catalog.Format(msgs.locale, "onboardingScriptWelcome", nil)
+}
+
+// OnboardingScriptRuntime says "Runtime"
+// in the language the app shows.
+func OnboardingScriptRuntime() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingScriptRuntime() })
+}
+
+// OnboardingScriptRuntime says "Runtime"
+// in the language of msgs.
+func (msgs Messages) OnboardingScriptRuntime() string {
+	return Catalog.Format(msgs.locale, "onboardingScriptRuntime", nil)
+}
+
+// OnboardingScriptModels says "Intelligence"
+// in the language the app shows.
+func OnboardingScriptModels() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingScriptModels() })
+}
+
+// OnboardingScriptModels says "Intelligence"
+// in the language of msgs.
+func (msgs Messages) OnboardingScriptModels() string {
+	return Catalog.Format(msgs.locale, "onboardingScriptModels", nil)
+}
+
+// OnboardingScriptAppearance says "Appearance"
+// in the language the app shows.
+func OnboardingScriptAppearance() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingScriptAppearance() })
+}
+
+// OnboardingScriptAppearance says "Appearance"
+// in the language of msgs.
+func (msgs Messages) OnboardingScriptAppearance() string {
+	return Catalog.Format(msgs.locale, "onboardingScriptAppearance", nil)
+}
+
+// OnboardingScriptWorkspace says "Workspace"
+// in the language the app shows.
+func OnboardingScriptWorkspace() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingScriptWorkspace() })
+}
+
+// OnboardingScriptWorkspace says "Workspace"
+// in the language of msgs.
+func (msgs Messages) OnboardingScriptWorkspace() string {
+	return Catalog.Format(msgs.locale, "onboardingScriptWorkspace", nil)
+}
+
+// OnboardingStepWelcome says "Welcome"
+// in the language the app shows.
+func OnboardingStepWelcome() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingStepWelcome() })
+}
+
+// OnboardingStepWelcome says "Welcome"
+// in the language of msgs.
+func (msgs Messages) OnboardingStepWelcome() string {
+	return Catalog.Format(msgs.locale, "onboardingStepWelcome", nil)
+}
+
+// OnboardingStepRuntime says "Runtime"
+// in the language the app shows.
+func OnboardingStepRuntime() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingStepRuntime() })
+}
+
+// OnboardingStepRuntime says "Runtime"
+// in the language of msgs.
+func (msgs Messages) OnboardingStepRuntime() string {
+	return Catalog.Format(msgs.locale, "onboardingStepRuntime", nil)
+}
+
+// OnboardingStepModels says "Models"
+// in the language the app shows.
+func OnboardingStepModels() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingStepModels() })
+}
+
+// OnboardingStepModels says "Models"
+// in the language of msgs.
+func (msgs Messages) OnboardingStepModels() string {
+	return Catalog.Format(msgs.locale, "onboardingStepModels", nil)
+}
+
+// OnboardingStepAppearance says "Appearance and sidebar"
+// in the language the app shows.
+func OnboardingStepAppearance() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingStepAppearance() })
+}
+
+// OnboardingStepAppearance says "Appearance and sidebar"
+// in the language of msgs.
+func (msgs Messages) OnboardingStepAppearance() string {
+	return Catalog.Format(msgs.locale, "onboardingStepAppearance", nil)
+}
+
+// OnboardingStepProject says "First project"
+// in the language the app shows.
+func OnboardingStepProject() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingStepProject() })
+}
+
+// OnboardingStepProject says "First project"
+// in the language of msgs.
+func (msgs Messages) OnboardingStepProject() string {
+	return Catalog.Format(msgs.locale, "onboardingStepProject", nil)
+}
+
+// OnboardingStepEnter says "Enter workbench"
+// in the language the app shows.
+func OnboardingStepEnter() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingStepEnter() })
+}
+
+// OnboardingStepEnter says "Enter workbench"
+// in the language of msgs.
+func (msgs Messages) OnboardingStepEnter() string {
+	return Catalog.Format(msgs.locale, "onboardingStepEnter", nil)
+}
+
+// OnboardingBack says "Back"
+// in the language the app shows.
+func OnboardingBack() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingBack() })
+}
+
+// OnboardingBack says "Back"
+// in the language of msgs.
+func (msgs Messages) OnboardingBack() string {
+	return Catalog.Format(msgs.locale, "onboardingBack", nil)
+}
+
+// OnboardingWelcomeTitle says "Welcome to piggy"
+// in the language the app shows.
+func OnboardingWelcomeTitle() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingWelcomeTitle() })
+}
+
+// OnboardingWelcomeTitle says "Welcome to piggy"
+// in the language of msgs.
+func (msgs Messages) OnboardingWelcomeTitle() string {
+	return Catalog.Format(msgs.locale, "onboardingWelcomeTitle", nil)
+}
+
+// OnboardingScan says "Found Pi · {providers} providers · {sessions} sessions"
+// in the language the app shows.
+func OnboardingScan(providers int, sessions int) string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingScan(providers, sessions) })
+}
+
+// OnboardingScan says "Found Pi · {providers} providers · {sessions} sessions"
+// in the language of msgs.
+func (msgs Messages) OnboardingScan(providers int, sessions int) string {
+	return Catalog.Format(msgs.locale, "onboardingScan", map[string]any{"providers": providers, "sessions": sessions})
+}
+
+// OnboardingScanWithVersion says "Found Pi {version} · {providers} providers · {sessions} sessions"
+// in the language the app shows.
+func OnboardingScanWithVersion(version string, providers int, sessions int) string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingScanWithVersion(version, providers, sessions) })
+}
+
+// OnboardingScanWithVersion says "Found Pi {version} · {providers} providers · {sessions} sessions"
+// in the language of msgs.
+func (msgs Messages) OnboardingScanWithVersion(version string, providers int, sessions int) string {
+	return Catalog.Format(msgs.locale, "onboardingScanWithVersion", map[string]any{"version": version, "providers": providers, "sessions": sessions})
+}
+
+// OnboardingStart says "Start setup"
+// in the language the app shows.
+func OnboardingStart() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingStart() })
+}
+
+// OnboardingStart says "Start setup"
+// in the language of msgs.
+func (msgs Messages) OnboardingStart() string {
+	return Catalog.Format(msgs.locale, "onboardingStart", nil)
+}
+
+// OnboardingContinue says "Continue"
+// in the language the app shows.
+func OnboardingContinue() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingContinue() })
+}
+
+// OnboardingContinue says "Continue"
+// in the language of msgs.
+func (msgs Messages) OnboardingContinue() string {
+	return Catalog.Format(msgs.locale, "onboardingContinue", nil)
+}
+
+// OnboardingRuntimeTitle says "Prepare the local runtime"
+// in the language the app shows.
+func OnboardingRuntimeTitle() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingRuntimeTitle() })
+}
+
+// OnboardingRuntimeTitle says "Prepare the local runtime"
+// in the language of msgs.
+func (msgs Messages) OnboardingRuntimeTitle() string {
+	return Catalog.Format(msgs.locale, "onboardingRuntimeTitle", nil)
+}
+
+// OnboardingManualShow says "Manual command"
+// in the language the app shows.
+func OnboardingManualShow() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingManualShow() })
+}
+
+// OnboardingManualShow says "Manual command"
+// in the language of msgs.
+func (msgs Messages) OnboardingManualShow() string {
+	return Catalog.Format(msgs.locale, "onboardingManualShow", nil)
+}
+
+// OnboardingManualHide says "Hide command"
+// in the language the app shows.
+func OnboardingManualHide() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingManualHide() })
+}
+
+// OnboardingManualHide says "Hide command"
+// in the language of msgs.
+func (msgs Messages) OnboardingManualHide() string {
+	return Catalog.Format(msgs.locale, "onboardingManualHide", nil)
+}
+
+// OnboardingInstallCount says "Install ({count})"
+// in the language the app shows.
+func OnboardingInstallCount(count int) string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingInstallCount(count) })
+}
+
+// OnboardingInstallCount says "Install ({count})"
+// in the language of msgs.
+func (msgs Messages) OnboardingInstallCount(count int) string {
+	return Catalog.Format(msgs.locale, "onboardingInstallCount", map[string]any{"count": count})
+}
+
+// OnboardingInstallingLabel says "Installing"
+// in the language the app shows.
+func OnboardingInstallingLabel() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingInstallingLabel() })
+}
+
+// OnboardingInstallingLabel says "Installing"
+// in the language of msgs.
+func (msgs Messages) OnboardingInstallingLabel() string {
+	return Catalog.Format(msgs.locale, "onboardingInstallingLabel", nil)
+}
+
+// OnboardingModelsTitle says "Connect your main model"
+// in the language the app shows.
+func OnboardingModelsTitle() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingModelsTitle() })
+}
+
+// OnboardingModelsTitle says "Connect your main model"
+// in the language of msgs.
+func (msgs Messages) OnboardingModelsTitle() string {
+	return Catalog.Format(msgs.locale, "onboardingModelsTitle", nil)
+}
+
+// OnboardingLoadingProviders says "Loading providers…"
+// in the language the app shows.
+func OnboardingLoadingProviders() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingLoadingProviders() })
+}
+
+// OnboardingLoadingProviders says "Loading providers…"
+// in the language of msgs.
+func (msgs Messages) OnboardingLoadingProviders() string {
+	return Catalog.Format(msgs.locale, "onboardingLoadingProviders", nil)
+}
+
+// OnboardingLater says "Later"
+// in the language the app shows.
+func OnboardingLater() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingLater() })
+}
+
+// OnboardingLater says "Later"
+// in the language of msgs.
+func (msgs Messages) OnboardingLater() string {
+	return Catalog.Format(msgs.locale, "onboardingLater", nil)
+}
+
+// OnboardingCustom says "Custom"
+// in the language the app shows.
+func OnboardingCustom() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingCustom() })
+}
+
+// OnboardingCustom says "Custom"
+// in the language of msgs.
+func (msgs Messages) OnboardingCustom() string {
+	return Catalog.Format(msgs.locale, "onboardingCustom", nil)
+}
+
+// OnboardingSourceAuthJson says "local Pi credentials (auth.json)"
+// in the language the app shows.
+func OnboardingSourceAuthJson() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingSourceAuthJson() })
+}
+
+// OnboardingSourceAuthJson says "local Pi credentials (auth.json)"
+// in the language of msgs.
+func (msgs Messages) OnboardingSourceAuthJson() string {
+	return Catalog.Format(msgs.locale, "onboardingSourceAuthJson", nil)
+}
+
+// OnboardingSourceEnv says "an environment variable"
+// in the language the app shows.
+func OnboardingSourceEnv() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingSourceEnv() })
+}
+
+// OnboardingSourceEnv says "an environment variable"
+// in the language of msgs.
+func (msgs Messages) OnboardingSourceEnv() string {
+	return Catalog.Format(msgs.locale, "onboardingSourceEnv", nil)
+}
+
+// OnboardingSourceModelsJson says "models.json"
+// in the language the app shows.
+func OnboardingSourceModelsJson() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingSourceModelsJson() })
+}
+
+// OnboardingSourceModelsJson says "models.json"
+// in the language of msgs.
+func (msgs Messages) OnboardingSourceModelsJson() string {
+	return Catalog.Format(msgs.locale, "onboardingSourceModelsJson", nil)
+}
+
+// OnboardingDetected says "Found {source}"
+// in the language the app shows.
+func OnboardingDetected(source string) string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingDetected(source) })
+}
+
+// OnboardingDetected says "Found {source}"
+// in the language of msgs.
+func (msgs Messages) OnboardingDetected(source string) string {
+	return Catalog.Format(msgs.locale, "onboardingDetected", map[string]any{"source": source})
+}
+
+// OnboardingConnected says "Connected"
+// in the language the app shows.
+func OnboardingConnected() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingConnected() })
+}
+
+// OnboardingConnected says "Connected"
+// in the language of msgs.
+func (msgs Messages) OnboardingConnected() string {
+	return Catalog.Format(msgs.locale, "onboardingConnected", nil)
+}
+
+// OnboardingOauthHint says "Sign in with your {name} account"
+// in the language the app shows.
+func OnboardingOauthHint(name string) string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingOauthHint(name) })
+}
+
+// OnboardingOauthHint says "Sign in with your {name} account"
+// in the language of msgs.
+func (msgs Messages) OnboardingOauthHint(name string) string {
+	return Catalog.Format(msgs.locale, "onboardingOauthHint", map[string]any{"name": name})
+}
+
+// OnboardingOauthStart says "Sign in"
+// in the language the app shows.
+func OnboardingOauthStart() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingOauthStart() })
+}
+
+// OnboardingOauthStart says "Sign in"
+// in the language of msgs.
+func (msgs Messages) OnboardingOauthStart() string {
+	return Catalog.Format(msgs.locale, "onboardingOauthStart", nil)
+}
+
+// OnboardingOauthWaiting says "Waiting for the browser to finish sign-in…"
+// in the language the app shows.
+func OnboardingOauthWaiting() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingOauthWaiting() })
+}
+
+// OnboardingOauthWaiting says "Waiting for the browser to finish sign-in…"
+// in the language of msgs.
+func (msgs Messages) OnboardingOauthWaiting() string {
+	return Catalog.Format(msgs.locale, "onboardingOauthWaiting", nil)
+}
+
+// OnboardingServiceURL says "Service URL"
+// in the language the app shows.
+func OnboardingServiceURL() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingServiceURL() })
+}
+
+// OnboardingServiceURL says "Service URL"
+// in the language of msgs.
+func (msgs Messages) OnboardingServiceURL() string {
+	return Catalog.Format(msgs.locale, "onboardingServiceURL", nil)
+}
+
+// OnboardingModelID says "Model ID"
+// in the language the app shows.
+func OnboardingModelID() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingModelID() })
+}
+
+// OnboardingModelID says "Model ID"
+// in the language of msgs.
+func (msgs Messages) OnboardingModelID() string {
+	return Catalog.Format(msgs.locale, "onboardingModelID", nil)
+}
+
+// OnboardingToggleKey says "Show or hide the key"
+// in the language the app shows.
+func OnboardingToggleKey() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingToggleKey() })
+}
+
+// OnboardingToggleKey says "Show or hide the key"
+// in the language of msgs.
+func (msgs Messages) OnboardingToggleKey() string {
+	return Catalog.Format(msgs.locale, "onboardingToggleKey", nil)
+}
+
+// OnboardingPing says "Test speed"
+// in the language the app shows.
+func OnboardingPing() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingPing() })
+}
+
+// OnboardingPing says "Test speed"
+// in the language of msgs.
+func (msgs Messages) OnboardingPing() string {
+	return Catalog.Format(msgs.locale, "onboardingPing", nil)
+}
+
+// OnboardingPinging says "Testing…"
+// in the language the app shows.
+func OnboardingPinging() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingPinging() })
+}
+
+// OnboardingPinging says "Testing…"
+// in the language of msgs.
+func (msgs Messages) OnboardingPinging() string {
+	return Catalog.Format(msgs.locale, "onboardingPinging", nil)
+}
+
+// OnboardingPingOK says "✓ {ms} ms"
+// in the language the app shows.
+func OnboardingPingOK(ms int) string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingPingOK(ms) })
+}
+
+// OnboardingPingOK says "✓ {ms} ms"
+// in the language of msgs.
+func (msgs Messages) OnboardingPingOK(ms int) string {
+	return Catalog.Format(msgs.locale, "onboardingPingOK", map[string]any{"ms": ms})
+}
+
+// OnboardingPingFailed says "The test failed"
+// in the language the app shows.
+func OnboardingPingFailed() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingPingFailed() })
+}
+
+// OnboardingPingFailed says "The test failed"
+// in the language of msgs.
+func (msgs Messages) OnboardingPingFailed() string {
+	return Catalog.Format(msgs.locale, "onboardingPingFailed", nil)
+}
+
+// OnboardingKeyRequired says "Enter an API key first"
+// in the language the app shows.
+func OnboardingKeyRequired() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingKeyRequired() })
+}
+
+// OnboardingKeyRequired says "Enter an API key first"
+// in the language of msgs.
+func (msgs Messages) OnboardingKeyRequired() string {
+	return Catalog.Format(msgs.locale, "onboardingKeyRequired", nil)
+}
+
+// OnboardingCustomRequired says "Enter the service URL and a model ID"
+// in the language the app shows.
+func OnboardingCustomRequired() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingCustomRequired() })
+}
+
+// OnboardingCustomRequired says "Enter the service URL and a model ID"
+// in the language of msgs.
+func (msgs Messages) OnboardingCustomRequired() string {
+	return Catalog.Format(msgs.locale, "onboardingCustomRequired", nil)
+}
+
+// OnboardingAppearanceTitle says "Appearance and sidebar"
+// in the language the app shows.
+func OnboardingAppearanceTitle() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingAppearanceTitle() })
+}
+
+// OnboardingAppearanceTitle says "Appearance and sidebar"
+// in the language of msgs.
+func (msgs Messages) OnboardingAppearanceTitle() string {
+	return Catalog.Format(msgs.locale, "onboardingAppearanceTitle", nil)
+}
+
+// OnboardingTheme says "Theme"
+// in the language the app shows.
+func OnboardingTheme() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingTheme() })
+}
+
+// OnboardingTheme says "Theme"
+// in the language of msgs.
+func (msgs Messages) OnboardingTheme() string {
+	return Catalog.Format(msgs.locale, "onboardingTheme", nil)
+}
+
+// OnboardingProjectTitle says "Open your first project"
+// in the language the app shows.
+func OnboardingProjectTitle() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingProjectTitle() })
+}
+
+// OnboardingProjectTitle says "Open your first project"
+// in the language of msgs.
+func (msgs Messages) OnboardingProjectTitle() string {
+	return Catalog.Format(msgs.locale, "onboardingProjectTitle", nil)
+}
+
+// OnboardingLocalHint says "Sessions and credentials stay on this computer and are shared with the pi CLI"
+// in the language the app shows.
+func OnboardingLocalHint() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingLocalHint() })
+}
+
+// OnboardingLocalHint says "Sessions and credentials stay on this computer and are shared with the pi CLI"
+// in the language of msgs.
+func (msgs Messages) OnboardingLocalHint() string {
+	return Catalog.Format(msgs.locale, "onboardingLocalHint", nil)
+}
+
+// OnboardingSkipForNow says "Skip for now"
+// in the language the app shows.
+func OnboardingSkipForNow() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingSkipForNow() })
+}
+
+// OnboardingSkipForNow says "Skip for now"
+// in the language of msgs.
+func (msgs Messages) OnboardingSkipForNow() string {
+	return Catalog.Format(msgs.locale, "onboardingSkipForNow", nil)
+}
+
+// OnboardingPickFolder says "Choose folder"
+// in the language the app shows.
+func OnboardingPickFolder() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingPickFolder() })
+}
+
+// OnboardingPickFolder says "Choose folder"
+// in the language of msgs.
+func (msgs Messages) OnboardingPickFolder() string {
+	return Catalog.Format(msgs.locale, "onboardingPickFolder", nil)
+}
+
+// OnboardingEnterTitle says "Enter the workbench"
+// in the language the app shows.
+func OnboardingEnterTitle() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingEnterTitle() })
+}
+
+// OnboardingEnterTitle says "Enter the workbench"
+// in the language of msgs.
+func (msgs Messages) OnboardingEnterTitle() string {
+	return Catalog.Format(msgs.locale, "onboardingEnterTitle", nil)
+}
+
+// OnboardingOpenOther says "Open another"
+// in the language the app shows.
+func OnboardingOpenOther() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingOpenOther() })
+}
+
+// OnboardingOpenOther says "Open another"
+// in the language of msgs.
+func (msgs Messages) OnboardingOpenOther() string {
+	return Catalog.Format(msgs.locale, "onboardingOpenOther", nil)
+}
+
+// OnboardingEnter says "Enter workbench"
+// in the language the app shows.
+func OnboardingEnter() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingEnter() })
+}
+
+// OnboardingEnter says "Enter workbench"
+// in the language of msgs.
+func (msgs Messages) OnboardingEnter() string {
+	return Catalog.Format(msgs.locale, "onboardingEnter", nil)
+}
+
+// OnboardingSessionCount says "{count} sessions"
+// in the language the app shows.
+func OnboardingSessionCount(count int) string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingSessionCount(count) })
+}
+
+// OnboardingSessionCount says "{count} sessions"
+// in the language of msgs.
+func (msgs Messages) OnboardingSessionCount(count int) string {
+	return Catalog.Format(msgs.locale, "onboardingSessionCount", map[string]any{"count": count})
+}
+
+// OnboardingSketchLiveOutput says "live output"
+// in the language the app shows.
+func OnboardingSketchLiveOutput() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingSketchLiveOutput() })
+}
+
+// OnboardingSketchLiveOutput says "live output"
+// in the language of msgs.
+func (msgs Messages) OnboardingSketchLiveOutput() string {
+	return Catalog.Format(msgs.locale, "onboardingSketchLiveOutput", nil)
+}
+
+// OnboardingSketchVerified says "verified ✓"
+// in the language the app shows.
+func OnboardingSketchVerified() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingSketchVerified() })
+}
+
+// OnboardingSketchVerified says "verified ✓"
+// in the language of msgs.
+func (msgs Messages) OnboardingSketchVerified() string {
+	return Catalog.Format(msgs.locale, "onboardingSketchVerified", nil)
+}
+
+// OnboardingSketchSwitchModel says "click to switch model"
+// in the language the app shows.
+func OnboardingSketchSwitchModel() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingSketchSwitchModel() })
+}
+
+// OnboardingSketchSwitchModel says "click to switch model"
+// in the language of msgs.
+func (msgs Messages) OnboardingSketchSwitchModel() string {
+	return Catalog.Format(msgs.locale, "onboardingSketchSwitchModel", nil)
+}
+
+// OnboardingSketchNewProject says "new project"
+// in the language the app shows.
+func OnboardingSketchNewProject() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingSketchNewProject() })
+}
+
+// OnboardingSketchNewProject says "new project"
+// in the language of msgs.
+func (msgs Messages) OnboardingSketchNewProject() string {
+	return Catalog.Format(msgs.locale, "onboardingSketchNewProject", nil)
+}
+
+// OnboardingPreviewWaitingProject says "Waiting for a project"
+// in the language the app shows.
+func OnboardingPreviewWaitingProject() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingPreviewWaitingProject() })
+}
+
+// OnboardingPreviewWaitingProject says "Waiting for a project"
+// in the language of msgs.
+func (msgs Messages) OnboardingPreviewWaitingProject() string {
+	return Catalog.Format(msgs.locale, "onboardingPreviewWaitingProject", nil)
+}
+
+// OnboardingPreviewYourProject says "Your project"
+// in the language the app shows.
+func OnboardingPreviewYourProject() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingPreviewYourProject() })
+}
+
+// OnboardingPreviewYourProject says "Your project"
+// in the language of msgs.
+func (msgs Messages) OnboardingPreviewYourProject() string {
+	return Catalog.Format(msgs.locale, "onboardingPreviewYourProject", nil)
+}
+
+// OnboardingPreviewReadyToOpen says "Ready to open"
+// in the language the app shows.
+func OnboardingPreviewReadyToOpen() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingPreviewReadyToOpen() })
+}
+
+// OnboardingPreviewReadyToOpen says "Ready to open"
+// in the language of msgs.
+func (msgs Messages) OnboardingPreviewReadyToOpen() string {
+	return Catalog.Format(msgs.locale, "onboardingPreviewReadyToOpen", nil)
+}
+
+// OnboardingPreviewFirstSession says "First session"
+// in the language the app shows.
+func OnboardingPreviewFirstSession() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingPreviewFirstSession() })
+}
+
+// OnboardingPreviewFirstSession says "First session"
+// in the language of msgs.
+func (msgs Messages) OnboardingPreviewFirstSession() string {
+	return Catalog.Format(msgs.locale, "onboardingPreviewFirstSession", nil)
+}
+
+// OnboardingPreviewRuntimeTitle says "Runtime setup"
+// in the language the app shows.
+func OnboardingPreviewRuntimeTitle() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingPreviewRuntimeTitle() })
+}
+
+// OnboardingPreviewRuntimeTitle says "Runtime setup"
+// in the language of msgs.
+func (msgs Messages) OnboardingPreviewRuntimeTitle() string {
+	return Catalog.Format(msgs.locale, "onboardingPreviewRuntimeTitle", nil)
+}
+
+// OnboardingPreviewPending says "Pending"
+// in the language the app shows.
+func OnboardingPreviewPending() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingPreviewPending() })
+}
+
+// OnboardingPreviewPending says "Pending"
+// in the language of msgs.
+func (msgs Messages) OnboardingPreviewPending() string {
+	return Catalog.Format(msgs.locale, "onboardingPreviewPending", nil)
+}
+
+// OnboardingPreviewWaitingInstall says "Waiting to install"
+// in the language the app shows.
+func OnboardingPreviewWaitingInstall() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingPreviewWaitingInstall() })
+}
+
+// OnboardingPreviewWaitingInstall says "Waiting to install"
+// in the language of msgs.
+func (msgs Messages) OnboardingPreviewWaitingInstall() string {
+	return Catalog.Format(msgs.locale, "onboardingPreviewWaitingInstall", nil)
+}
+
+// OnboardingPreviewVerified says "Runtime verified"
+// in the language the app shows.
+func OnboardingPreviewVerified() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingPreviewVerified() })
+}
+
+// OnboardingPreviewVerified says "Runtime verified"
+// in the language of msgs.
+func (msgs Messages) OnboardingPreviewVerified() string {
+	return Catalog.Format(msgs.locale, "onboardingPreviewVerified", nil)
+}
+
+// OnboardingPreviewWaitingLog says "$ waiting…"
+// in the language the app shows.
+func OnboardingPreviewWaitingLog() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingPreviewWaitingLog() })
+}
+
+// OnboardingPreviewWaitingLog says "$ waiting…"
+// in the language of msgs.
+func (msgs Messages) OnboardingPreviewWaitingLog() string {
+	return Catalog.Format(msgs.locale, "onboardingPreviewWaitingLog", nil)
+}
+
+// OnboardingPreviewGitSummary says "main · 1 changed file"
+// in the language the app shows.
+func OnboardingPreviewGitSummary() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingPreviewGitSummary() })
+}
+
+// OnboardingPreviewGitSummary says "main · 1 changed file"
+// in the language of msgs.
+func (msgs Messages) OnboardingPreviewGitSummary() string {
+	return Catalog.Format(msgs.locale, "onboardingPreviewGitSummary", nil)
+}
+
+// OnboardingPreviewContext says "Context usage {percent}%"
+// in the language the app shows.
+func OnboardingPreviewContext(percent int) string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingPreviewContext(percent) })
+}
+
+// OnboardingPreviewContext says "Context usage {percent}%"
+// in the language of msgs.
+func (msgs Messages) OnboardingPreviewContext(percent int) string {
+	return Catalog.Format(msgs.locale, "onboardingPreviewContext", map[string]any{"percent": percent})
+}
+
+// OnboardingPreviewPlaceholder says "Try typing a message…"
+// in the language the app shows.
+func OnboardingPreviewPlaceholder() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingPreviewPlaceholder() })
+}
+
+// OnboardingPreviewPlaceholder says "Try typing a message…"
+// in the language of msgs.
+func (msgs Messages) OnboardingPreviewPlaceholder() string {
+	return Catalog.Format(msgs.locale, "onboardingPreviewPlaceholder", nil)
+}
+
+// OnboardingPreviewPickModel says "Choose model"
+// in the language the app shows.
+func OnboardingPreviewPickModel() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingPreviewPickModel() })
+}
+
+// OnboardingPreviewPickModel says "Choose model"
+// in the language of msgs.
+func (msgs Messages) OnboardingPreviewPickModel() string {
+	return Catalog.Format(msgs.locale, "onboardingPreviewPickModel", nil)
+}
+
+// OnboardingDemoJustNow says "now"
+// in the language the app shows.
+func OnboardingDemoJustNow() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingDemoJustNow() })
+}
+
+// OnboardingDemoJustNow says "now"
+// in the language of msgs.
+func (msgs Messages) OnboardingDemoJustNow() string {
+	return Catalog.Format(msgs.locale, "onboardingDemoJustNow", nil)
+}
+
+// OnboardingDemoEdited says "Edited {file}"
+// in the language the app shows.
+func OnboardingDemoEdited(file string) string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingDemoEdited(file) })
+}
+
+// OnboardingDemoEdited says "Edited {file}"
+// in the language of msgs.
+func (msgs Messages) OnboardingDemoEdited(file string) string {
+	return Catalog.Format(msgs.locale, "onboardingDemoEdited", map[string]any{"file": file})
+}
+
+// OnboardingDemo1Title says "Add a theme switch"
+// in the language the app shows.
+func OnboardingDemo1Title() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingDemo1Title() })
+}
+
+// OnboardingDemo1Title says "Add a theme switch"
+// in the language of msgs.
+func (msgs Messages) OnboardingDemo1Title() string {
+	return Catalog.Format(msgs.locale, "onboardingDemo1Title", nil)
+}
+
+// OnboardingDemo1Prompt says "Add a light/dark switch to settings that follows the system by default."
+// in the language the app shows.
+func OnboardingDemo1Prompt() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingDemo1Prompt() })
+}
+
+// OnboardingDemo1Prompt says "Add a light/dark switch to settings that follows the system by default."
+// in the language of msgs.
+func (msgs Messages) OnboardingDemo1Prompt() string {
+	return Catalog.Format(msgs.locale, "onboardingDemo1Prompt", nil)
+}
+
+// OnboardingDemo1Reply says "It is in Settings › Appearance, follows the system by default and applies at once."
+// in the language the app shows.
+func OnboardingDemo1Reply() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingDemo1Reply() })
+}
+
+// OnboardingDemo1Reply says "It is in Settings › Appearance, follows the system by default and applies at once."
+// in the language of msgs.
+func (msgs Messages) OnboardingDemo1Reply() string {
+	return Catalog.Format(msgs.locale, "onboardingDemo1Reply", nil)
+}
+
+// OnboardingDemo2Title says "Fix the upload retry test"
+// in the language the app shows.
+func OnboardingDemo2Title() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingDemo2Title() })
+}
+
+// OnboardingDemo2Title says "Fix the upload retry test"
+// in the language of msgs.
+func (msgs Messages) OnboardingDemo2Title() string {
+	return Catalog.Format(msgs.locale, "onboardingDemo2Title", nil)
+}
+
+// OnboardingDemo2Prompt says "upload.test.ts sometimes times out in CI. Check the retry logic."
+// in the language the app shows.
+func OnboardingDemo2Prompt() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingDemo2Prompt() })
+}
+
+// OnboardingDemo2Prompt says "upload.test.ts sometimes times out in CI. Check the retry logic."
+// in the language of msgs.
+func (msgs Messages) OnboardingDemo2Prompt() string {
+	return Catalog.Format(msgs.locale, "onboardingDemo2Prompt", nil)
+}
+
+// OnboardingDemo2Reply says "The retry started before the old socket closed. It now waits for the close, and all 214 tests pass."
+// in the language the app shows.
+func OnboardingDemo2Reply() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingDemo2Reply() })
+}
+
+// OnboardingDemo2Reply says "The retry started before the old socket closed. It now waits for the close, and all 214 tests pass."
+// in the language of msgs.
+func (msgs Messages) OnboardingDemo2Reply() string {
+	return Catalog.Format(msgs.locale, "onboardingDemo2Reply", nil)
+}
+
+// OnboardingDemo3Title says "Upgrade gateway dependencies"
+// in the language the app shows.
+func OnboardingDemo3Title() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingDemo3Title() })
+}
+
+// OnboardingDemo3Title says "Upgrade gateway dependencies"
+// in the language of msgs.
+func (msgs Messages) OnboardingDemo3Title() string {
+	return Catalog.Format(msgs.locale, "onboardingDemo3Title", nil)
+}
+
+// OnboardingDemo3Prompt says "Upgrade pi-coding-agent in the gateway and check the protocol."
+// in the language the app shows.
+func OnboardingDemo3Prompt() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingDemo3Prompt() })
+}
+
+// OnboardingDemo3Prompt says "Upgrade pi-coding-agent in the gateway and check the protocol."
+// in the language of msgs.
+func (msgs Messages) OnboardingDemo3Prompt() string {
+	return Catalog.Format(msgs.locale, "onboardingDemo3Prompt", nil)
+}
+
+// OnboardingDemo3Reply says "Upgraded. Protocol unit tests and session compatibility checks pass."
+// in the language the app shows.
+func OnboardingDemo3Reply() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingDemo3Reply() })
+}
+
+// OnboardingDemo3Reply says "Upgraded. Protocol unit tests and session compatibility checks pass."
+// in the language of msgs.
+func (msgs Messages) OnboardingDemo3Reply() string {
+	return Catalog.Format(msgs.locale, "onboardingDemo3Reply", nil)
+}
+
+// OnboardingDemoReply says "{model}: got “{text}”. Continue in the workbench."
+// in the language the app shows.
+func OnboardingDemoReply(model string, text string) string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingDemoReply(model, text) })
+}
+
+// OnboardingDemoReply says "{model}: got “{text}”. Continue in the workbench."
+// in the language of msgs.
+func (msgs Messages) OnboardingDemoReply(model string, text string) string {
+	return Catalog.Format(msgs.locale, "onboardingDemoReply", map[string]any{"model": model, "text": text})
+}
+
+// OnboardingDemoReplyFallback says "Got it. The change is in the current workspace."
+// in the language the app shows.
+func OnboardingDemoReplyFallback() string {
+	return i18n.Say(func(l string) string { return In(l).OnboardingDemoReplyFallback() })
+}
+
+// OnboardingDemoReplyFallback says "Got it. The change is in the current workspace."
+// in the language of msgs.
+func (msgs Messages) OnboardingDemoReplyFallback() string {
+	return Catalog.Format(msgs.locale, "onboardingDemoReplyFallback", nil)
 }
 
 // ThinkingEncrypted says "Thinking (encrypted)"

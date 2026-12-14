@@ -362,12 +362,8 @@ func (n *nativeRuntimeAdapter) Launch() error {
 func (a *AppController) launchNativeAfterSetup() error {
 	a.mu.Lock()
 	running := a.gateway != nil
-	wb := a.workbench
 	a.mu.Unlock()
 	if running {
-		if wb != nil {
-			wb.ExitOnboarding()
-		}
 		return nil
 	}
 	report, err := a.tryStartGateway()
@@ -380,10 +376,9 @@ func (a *AppController) launchNativeAfterSetup() error {
 	a.installer.MarkJustInstalled(true)
 	a.mu.Lock()
 	gw := a.gateway
-	wb = a.workbench
+	wb := a.workbench
 	a.mu.Unlock()
 	if wb != nil && gw != nil {
-		wb.ExitOnboarding()
 		wb.ConnectClient(nativeui.NewWSGatewayClient(gw.Origin(), gw.Info().LaunchToken))
 		if a.piUpdater != nil {
 			a.piUpdater.CheckSilent()

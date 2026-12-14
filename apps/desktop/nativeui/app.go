@@ -207,6 +207,7 @@ func NewWorkbench(opts WorkbenchOptions) *Workbench {
 		},
 		ReadDraft: w.readDraft,
 		OnPrefsChange: func(p gateway.UserPreferences) {
+			w.maybeShowFirstRun(p)
 			w.settings.SyncPrefs(p)
 			w.showMetrics.Set(p.ShowMetrics)
 			w.syncThemePrefs()
@@ -290,6 +291,7 @@ func (w *Workbench) syncHubState() {
 	w.syncBoardAndComposer()
 	w.syncHeader()
 	w.syncSplash()
+	w.syncOnboarding()
 }
 
 func (w *Workbench) AttachWindow(win *mygo.Window) {
@@ -340,35 +342,6 @@ func (w *Workbench) SetBooting(booting bool) {
 	w.runUI(func() {
 		w.hub.Connecting = booting
 		w.syncHubState()
-	})
-}
-
-func (w *Workbench) ShowOnboarding(status RuntimeStatus) {
-	w.runUI(func() {
-		w.splash.finish(true)
-		w.onboarding.Show(status)
-	})
-}
-
-func (w *Workbench) UpdateRuntimeStatus(status RuntimeStatus) {
-	w.runUI(func() {
-		w.onboarding.UpdateStatus(status)
-	})
-}
-
-func (w *Workbench) openSetup() {
-	if w.runtimeSetup == nil {
-		return
-	}
-	w.onboarding.Show(w.runtimeSetup.Snapshot())
-	go func() {
-		w.UpdateRuntimeStatus(w.runtimeSetup.Check())
-	}()
-}
-
-func (w *Workbench) ExitOnboarding() {
-	w.runUI(func() {
-		w.onboarding.Exit()
 	})
 }
 
@@ -434,12 +407,7 @@ func (w *Workbench) View() {
 	w.startTelemetry(c)
 
 	ui.Show(w.onboarding.Active, func() {
-		onboarding.View(w.onboarding, onboarding.Actions{
-			Window:       w.window,
-			Port:         w.runtimeSetup,
-			RunUI:        w.runUI,
-			UpdateStatus: w.UpdateRuntimeStatus,
-		})
+		onboarding.View(w.onboarding, w.onboardingActions())
 	}, func() {
 		ui.Current().SetMenuPresentation(ui.PopoverMenus)
 		w.handleGlobalShortcuts()

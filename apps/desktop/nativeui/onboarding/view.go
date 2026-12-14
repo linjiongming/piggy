@@ -1,25 +1,39 @@
 package onboarding
 
 import (
-	"strings"
+	"fmt"
 
-	"github.com/egoist/mygo"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
 type Actions struct {
-	Port         RuntimeSetupPort
-	RunUI        func(func())
-	UpdateStatus func(RuntimeStatus)
-	Window       *theme.WindowActions
+	Port          RuntimeSetupPort
+	Hub           *session.Hub
+	ThemeState    *theme.ThemeState
+	RunUI         func(func())
+	UpdateStatus  func(RuntimeStatus)
+	Window        *theme.WindowActions
+	OnThemePref   func()
+	OnSidebarPref func()
+	PickDirectory func() (string, error)
+	OpenProject   func(cwd, sessionID string)
+	OpenExternal  func(string)
+	CopyText      func(string)
+}
+
+func (a Actions) runUI(fn func()) {
+	if a.RunUI != nil {
+		a.RunUI(fn)
+		return
+	}
+	fn()
 }
 
 func View(st *State, act Actions) {
-	c := ui.Current()
-	bar := c.TitleBar()
 	win := act.Window
 	if win != nil && win.AlwaysOnTop != nil {
 		cp := *win
@@ -27,180 +41,196 @@ func View(st *State, act Actions) {
 		cp.SetAlwaysOnTop = nil
 		win = &cp
 	}
+	ui.OnCleanup(func() { cancelLogin(st, act) })
+	watchProviders(st, act)
 
 	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(s.Palette.Background)).Children(func() {
-		ui.Row().Style(
-			s.Height(func() s.Length { return s.Px(max(bar.Get().Height, float32(42))) }),
-			s.Padding(func() s.Edges { return s.Pad(0, bar.Get().Right+16, 0, 16) }),
-			s.Align(s.Center),
-			s.BorderColor(s.Palette.Border),
-			s.BorderWidth(0, 0, 1, 0),
-		).DragWindow().Children(func() {
-			ui.Spacer()
-			theme.WindowControls(win)
-		})
-
+		topBar(st, act, win)
 		ui.ScrollView().Style(s.Grow(1), s.Width(s.Fill)).Children(func() {
-			ui.Column().Style(s.MaxWidth(760), s.Width(s.Fill), s.Margin(s.AutoMargin), s.Padding(24, 24), s.Gap(16)).Children(func() {
-				ui.Column().Style(s.Gap(6)).Children(func() {
-					ui.Text(locales.OnboardingHeading()).Style(s.FontSize(22), s.FontWeight(600))
-					ui.Text(locales.OnboardingIntro()).
-						Style(s.FontSize(13.5), s.TextColor(s.Palette.TextMuted))
-				})
-
-				ui.Column().Style(
-					s.Width(s.Fill),
-					s.Padding(14, 16),
-					s.Gap(10),
-					s.Radius(10),
-					s.Background(theme.SurfaceCard),
-					s.BorderWidth(1),
-					s.BorderColor(s.Palette.Border),
-				).Children(func() {
-					ui.Row().Style(s.Align(s.Center), s.Gap(8)).Children(func() {
-						ui.Text(locales.OnboardingChecks()).Style(s.FontSize(14), s.FontWeight(600))
-						ui.Spacer()
-						ui.Segmented(st.MirrorIdx, locales.OnboardingMirrorOfficial(), locales.OnboardingMirrorChina()).Key("setup-mirror")
-						theme.SecondaryButton(locales.OnboardingRecheck()).Key("setup-recheck").Disabled(func() bool {
-							return st.Status.Get().Installing
-						}).Style(s.Padding(4, 10)).OnClick(func() {
-							if act.Port != nil {
-								go func() {
-									next := act.Port.Check()
-									if act.UpdateStatus != nil {
-										act.UpdateStatus(next)
-									}
-								}()
-							}
-						})
-					})
-
+			ui.Row().Style(
+				s.Width(s.Fill),
+				s.MaxWidth(1140),
+				s.Margin(s.AutoMargin),
+				s.Padding(36, 32),
+				s.Gap(32),
+				s.Align(s.Center),
+				s.Justify(s.Center),
+			).Children(func() {
+				ui.Column().Style(s.Width(440), s.MinWidth(380), s.Gap(16), s.NoShrink(true)).Children(func() {
 					ui.Dynamic(func() {
-						rt := st.Status.Get()
-						for _, chk := range rt.Checks {
-							item := chk
-							dot := theme.DangerSolid
-							badge := locales.OnboardingMissing()
-							if item.OK {
-								dot = s.Palette.Success
-								badge = locales.OnboardingReady()
-							}
-							ui.Row().Key("chk:"+item.ID).Style(
-								s.Width(s.Fill),
-								s.Padding(10, 12),
-								s.Gap(10),
-								s.Radius(8),
-								s.Background(s.Palette.Surface),
-								s.BorderWidth(1),
-								s.BorderColor(theme.BorderSubtle),
-								s.Align(s.Center),
-							).Children(func() {
-								ui.Box().Style(s.Width(8), s.Height(8), s.Radius(4), s.Background(dot))
-								ui.Column().Style(s.Grow(1), s.Gap(2)).Children(func() {
-									ui.Text(item.Summary).Style(s.FontSize(13.5), s.FontWeight(500))
-									if item.Detail != "" {
-										ui.Text(item.Detail).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
-									}
-								})
-								ui.Text(badge).Style(s.FontSize(12), s.TextColor(dot), s.FontWeight(600))
-								if !item.OK {
-									if cmdText := rt.Commands[item.ID]; cmdText != "" {
-										theme.SecondaryButton(locales.OnboardingCopyCommand()).Key("copy-cmd:" + item.ID).Style(s.Padding(3, 8)).OnClick(func() {
-											mygo.Clipboard.WriteText(cmdText)
-											st.CopyHint.Set(locales.OnboardingCopiedCommand(item.ID))
-										})
-									}
-								}
-							})
+						switch st.currentStepID() {
+						case stepWelcome:
+							welcomeStep(st)
+						case stepRuntime:
+							runtimeStep(st, act)
+						case stepModels:
+							modelsStep(st, act)
+						case stepAppearance:
+							appearanceStep(st, act)
+						default:
+							projectStep(st, act)
 						}
 					})
-
-					ui.Show(func() bool { return st.CopyHint.Get() != "" }, func() {
-						ui.Text(st.CopyHint).Style(s.FontSize(12), s.TextColor(theme.Cyan))
-					})
-					ui.Show(func() bool { return st.Status.Get().Error != "" }, func() {
-						ui.Text(func() string { return st.Status.Get().Error }).Style(s.FontSize(12.5), s.TextColor(theme.DangerSolid))
-					})
-					ui.Show(func() bool { return st.LaunchErr.Get() != "" }, func() {
-						ui.Text(st.LaunchErr).Style(s.FontSize(12.5), s.TextColor(theme.DangerSolid))
-					})
-
-					ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
-						ui.Show(func() bool { return st.Status.Get().Installing }, func() {
-							ui.Text(func() string {
-								rt := st.Status.Get()
-								return locales.OnboardingInstalling(rt.ActiveTarget, rt.Progress)
-							}).Style(s.FontSize(12.5), s.TextColor(theme.Cyan))
-							ui.Spacer()
-							theme.SecondaryButton(locales.OnboardingCancelInstall()).Key("setup-cancel").Style(s.Padding(5, 12)).OnClick(func() {
-								if act.Port != nil {
-									act.Port.Cancel()
-								}
-							})
-						}, func() {
-							ui.Spacer()
-							ui.Show(func() bool { return !st.Status.Get().OK }, func() {
-								theme.PrimaryButton(locales.OnboardingInstallMissing()).Key("setup-install").Style(s.Padding(6, 16)).OnClick(func() {
-									if act.Port != nil {
-										mirror := "official"
-										if st.MirrorIdx.Peek() == 1 {
-											mirror = "cn"
-										}
-										go func() {
-											next := act.Port.Install(nil, mirror)
-											if act.UpdateStatus != nil {
-												act.UpdateStatus(next)
-											}
-										}()
-									}
-								})
-							})
-							ui.Show(func() bool { return st.Status.Get().OK }, func() {
-								theme.PrimaryButton(locales.OnboardingLaunch()).Key("setup-launch").Style(s.Padding(6, 16)).OnClick(func() {
-									if act.Port != nil {
-										go func() {
-											if err := act.Port.Launch(); err != nil {
-												if act.RunUI != nil {
-													act.RunUI(func() {
-														st.LaunchErr.Set(locales.OnboardingLaunchFailed(err.Error()))
-													})
-												}
-											}
-										}()
-									}
-								})
-							})
-						})
-					})
 				})
-
-				ui.Show(func() bool { return len(st.Status.Get().Logs) > 0 }, func() {
-					ui.Column().Style(
-						s.Width(s.Fill),
-						s.Padding(12, 14),
-						s.Gap(6),
-						s.Radius(10),
-						s.Background(theme.CodeSurfaceBg),
-						s.BorderWidth(1),
-						s.BorderColor(theme.BorderSubtle),
-					).Children(func() {
-						ui.Text(locales.OnboardingLog()).Style(s.FontSize(12), s.FontWeight(600), s.TextColor(s.Palette.TextMuted))
-						ui.Text(func() string {
-							logs := st.Status.Get().Logs
-							var lines strings.Builder
-							start := 0
-							if len(logs) > 80 {
-								start = len(logs) - 80
-							}
-							for _, l := range logs[start:] {
-								lines.WriteString(l.Text)
-								lines.WriteByte('\n')
-							}
-							return strings.TrimRight(lines.String(), "\n")
-						}).Selectable().Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
-					})
-				})
+				previewStage(st, act)
 			})
 		})
 	})
+}
+
+func topBar(st *State, act Actions, win *theme.WindowActions) {
+	bar := ui.Current().TitleBar()
+	ui.Row().Style(
+		s.Width(s.Fill),
+		s.Height(func() s.Length { return s.Px(max(bar.Get().Height, float32(48))) }),
+		s.Padding(func() s.Edges { return s.Pad(0, bar.Get().Right+16, 0, bar.Get().Left+22) }),
+		s.Align(s.Center),
+		s.BorderColor(theme.BorderSubtle),
+		s.BorderWidth(0, 0, 1, 0),
+	).DragWindow().Children(func() {
+		ui.Row().Style(s.Grow(1), s.Basis(0), s.Gap(9), s.Align(s.Center)).Children(func() {
+			theme.AppLogo(18)
+			ui.Text(func() string { return st.currentStep().script() }).Style(
+				s.Font(handFont()),
+				s.Italic(true),
+				s.FontSize(14.5),
+				s.FontWeight(500),
+				s.TextColor(s.Palette.Accent),
+			)
+		})
+		progressBar(st)
+		ui.Row().Style(s.Grow(1), s.Basis(0), s.Gap(6), s.Align(s.Center), s.Justify(s.End)).Children(func() {
+			ui.Show(func() bool { return canSkip(st) }, func() {
+				ghostButton("ob-skip", locales.BoardSkip(), func() { finish(st, act, "", "") })
+			})
+			theme.WindowControls(win)
+		})
+	})
+}
+
+func canSkip(st *State) bool {
+	if st.currentStepID() == stepProject || st.launching.Get() {
+		return false
+	}
+	if st.existing() {
+		return true
+	}
+	return st.Status.Get().OK
+}
+
+func progressBar(st *State) {
+	ui.Dynamic(func() {
+		steps := st.steps()
+		ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+			for i, step := range steps {
+				idx := i
+				label := step.label()
+				ui.Dynamic(func() {
+					cur := st.stepIdx.Get()
+					reachable := idx <= st.reached.Get() && !st.launching.Get()
+					w := float32(18)
+					bg := s.Palette.Border
+					if idx == cur {
+						w = 28
+						bg = s.Palette.Accent
+					} else if idx < cur {
+						bg = s.Palette.Accent.Alpha(0.48)
+					}
+					pill := ui.ButtonBase().Key(fmt.Sprintf("ob-step:%d", idx)).Label(label).Tooltip(label).Disabled(!reachable).Style(
+						s.Padding(5, 4),
+						s.Cursor(s.CursorPointer),
+						s.Align(s.Center),
+						s.Justify(s.Center),
+					).OnClick(func() { st.goStep(idx) })
+					pill.Children(func() {
+						dot := ui.Box().Style(s.Width(w), s.Height(6), s.Radius(3), s.Background(bg))
+						if idx == cur {
+							dot.DrawOver(drawProgressRing)
+						}
+					})
+				})
+			}
+		})
+	})
+}
+
+func drawProgressRing(p *ui.Painter, r ui.Rect) {
+	ring := (&ui.Path{}).
+		MoveTo(r.X-3, r.Y-2).
+		CubeTo(r.X+r.W*0.3, r.Y-4.2, r.X+r.W*0.72, r.Y-3.8, r.X+r.W+3.5, r.Y-1.5).
+		CubeTo(r.X+r.W+5.5, r.Y+r.H*0.5, r.X+r.W+4.5, r.Y+r.H+2.5, r.X+r.W+2, r.Y+r.H+3.2).
+		CubeTo(r.X+r.W*0.65, r.Y+r.H+4.2, r.X+r.W*0.25, r.Y+r.H+3.6, r.X-3.2, r.Y+r.H+2).
+		CubeTo(r.X-5.2, r.Y+r.H*0.5, r.X-4.6, r.Y-0.5, r.X-3, r.Y-2).
+		Cap(ui.RoundCap).Join(ui.RoundJoin)
+	p.StrokePath(ring, 1.35, inkColor(p).Alpha(0.55))
+}
+
+func stepFooter(st *State, right func()) {
+	ui.Row().Style(s.Width(s.Fill), s.Margin(8, 0, 0, 0), s.Gap(8), s.Align(s.Center)).Children(func() {
+		if st.stepIdx.Get() > 0 && !st.launching.Get() {
+			ghostIconButton("ob-back", "arrow-left", locales.OnboardingBack(), func() { st.goStep(st.stepIdx.Peek() - 1) })
+		}
+		ui.Spacer()
+		if right != nil {
+			right()
+		}
+	})
+}
+
+func ghostButton(key, label string, onClick func()) ui.Element {
+	return ui.ButtonBase().Key(key).Label(label).Style(
+		s.Height(30),
+		s.Padding(0, 10),
+		s.Radius(8),
+		s.Align(s.Center),
+		s.Justify(s.Center),
+		s.Cursor(s.CursorPointer),
+		s.Background(s.Transparent),
+		s.Hover(s.Background(theme.HoverBg)),
+	).OnClick(onClick).Children(func() {
+		ui.Text(label).Style(s.FontSize(13), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
+	})
+}
+
+func ghostIconButton(key, icon, label string, onClick func()) ui.Element {
+	return ui.ButtonBase().Key(key).Label(label).Style(
+		s.Height(30),
+		s.Padding(0, 10, 0, 8),
+		s.Gap(5),
+		s.Radius(8),
+		s.Align(s.Center),
+		s.Cursor(s.CursorPointer),
+		s.Background(s.Transparent),
+		s.Hover(s.Background(theme.HoverBg)),
+	).OnClick(onClick).Children(func() {
+		theme.StaticIcon(icon, 13, s.Palette.TextMuted)
+		ui.Text(label).Style(s.FontSize(13), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
+	})
+}
+
+func choiceCard(key, label string, selected bool, onClick func()) {
+	bg := theme.SurfaceCard
+	border := s.Palette.Border
+	if selected {
+		bg = theme.SelectedBg
+		border = s.Palette.Accent
+	}
+	ui.ButtonBase().Key(key).Label(label).Style(
+		s.Grow(1),
+		s.Height(46),
+		s.Radius(10),
+		s.Align(s.Center),
+		s.Justify(s.Center),
+		s.Cursor(s.CursorPointer),
+		s.Background(bg),
+		s.BorderWidth(1),
+		s.BorderColor(border),
+		s.Hover(s.Background(theme.HoverBg)),
+	).OnClick(onClick).Children(func() {
+		ui.Text(label).Style(s.FontSize(13), s.FontWeight(500))
+	})
+}
+
+func errorText(text string) {
+	ui.Text(text).Selectable().Style(s.FontSize(12.5), s.TextColor(theme.DangerSolid))
 }

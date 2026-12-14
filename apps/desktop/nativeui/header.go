@@ -25,19 +25,10 @@ func (w *Workbench) pickAndAddWorkspace() {
 	}
 	go func() {
 		dir, err := w.pickDirectory()
-		if err != nil || strings.TrimSpace(dir) == "" {
+		if err != nil {
 			return
 		}
-		if w.hub.Client != nil {
-			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-			_ = w.hub.Client.DoJSON(ctx, http.MethodPost, "/api/v1/platform/authorize-workspace", map[string]string{"path": dir}, nil)
-			cancel()
-		}
-		w.runUI(func() {
-			w.sidebar.AddWorkspace(dir)
-			w.hub.OpenDraftSession(dir)
-			w.sidebar.Rebuild(w.hub)
-		})
+		w.openProject(dir, "")
 	}()
 }
 
