@@ -383,13 +383,20 @@ func viewGitFeed(ts *theme.ThemeState, st *State, hub *session.Hub, actions Acti
 				viewCenteredEmpty("git-compare", locales.WorkspaceDiffNotGit(), "")
 			case len(files()) == 0:
 				viewCenteredEmpty("git-compare", locales.WorkspaceDiffEmpty(), "")
-			case len(files()) > largeDiffThreshold:
-				ui.Text(locales.WorkspaceDiffCollapsedHint()).Style(
-					style.FontSize(12),
-					style.TextColor(style.Palette.TextMuted),
-					style.Padding(8, 14, 0, 14),
-				)
 			}
+		})
+		ui.Watch(func() *gateway.GitDiff {
+			if len(files()) > largeDiffThreshold {
+				return st.GitDiff.Get()
+			}
+			return nil
+		}, func(diff, _ *gateway.GitDiff) {
+			if diff == nil || diff == st.largeDiffToasted {
+				return
+			}
+			st.largeDiffToasted = diff
+			text := locales.WorkspaceDiffCollapsedHint()
+			c.AddToast(ui.Toast{ID: "ws-large-diff", Type: "info", Title: text, Timeout: theme.ToastTimeout(3*time.Second, text, "")})
 		})
 		ui.List(files, func(f gateway.GitDiffFile) string { return f.Path }, func(f gateway.GitDiffFile, _ ui.ListRow) {
 			viewGitDiffCard(ts, st, hub, actions, f, diffState)
@@ -421,8 +428,8 @@ func viewGitDiffCard(ts *theme.ThemeState, st *State, hub *session.Hub, actions 
 	).Children(func() {
 		head := ui.Row().Style(
 			style.Width(style.Fill),
-			style.Padding(6, 10),
-			style.Gap(7),
+			style.Padding(6, 10, 6, 6),
+			style.Gap(6),
 			style.Align(style.Center),
 			style.Cursor(style.CursorPointer),
 			style.Hover(style.Background(theme.HoverBg)),
