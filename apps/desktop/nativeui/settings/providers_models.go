@@ -16,8 +16,8 @@ import (
 
 const (
 	modelSearchThreshold = 4
-	modelRowHeight       = 54
-	modelRowsVisible     = 7
+	modelRowHeight       = 50
+	modelRowsVisible     = 8
 )
 
 func viewProviderModelsSection(ts *theme.ThemeState, st *State, hub *session.Hub, prov gateway.ProviderItem) {
@@ -204,7 +204,7 @@ func viewProviderModelRow(ts *theme.ThemeState, st *State, hub *session.Hub, pro
 		pui.ExpandedModelID.Set(modelKey)
 	}
 	ui.Column().Key("pm:" + prov.ID + ":" + model.ID).Style(s.Width(s.Fill)).Children(func() {
-		ui.Row().Style(s.Width(s.Fill), s.MinHeight(func() float32 { return ts.FontPx(modelRowHeight) }), s.Padding(8, 12, 8, 14), s.Gap(8), s.Align(s.Center)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.MinHeight(func() float32 { return ts.FontPx(modelRowHeight) }), s.Padding(6, 12, 6, 14), s.Gap(8), s.Align(s.Center)).Children(func() {
 			toggle := ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(10), s.Align(s.Center), s.Cursor(s.CursorPointer)).OnClick(toggleExpand)
 			toggle.Children(func() {
 				theme.ModelLogo(prov.ID, model.ID, 16)
