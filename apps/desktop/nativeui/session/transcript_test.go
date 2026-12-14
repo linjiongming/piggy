@@ -246,6 +246,23 @@ func TestBuildTimelineRowsSettlesOrphanToolCalls(t *testing.T) {
 	}
 }
 
+func TestBuildTimelineRowsKeepsLiveTurnUnmarked(t *testing.T) {
+	bash := json.RawMessage(`{"command":"pnpm check:touched"}`)
+	items := []gateway.TranscriptItem{
+		{ID: "u1", Role: "user", Timestamp: 1000, Content: []gateway.ContentPart{{Type: "text", Text: "跑检查"}}},
+		{ID: "a1", Role: "assistant", Timestamp: 2000, Content: []gateway.ContentPart{{Type: "toolCall", ToolCallID: "c1", ToolName: "bash", Input: bash}}},
+		{ID: "a2", Role: "assistant", Status: "streaming", Timestamp: 3000, Content: []gateway.ContentPart{{Type: "text", Text: "检查还在跑"}}},
+	}
+	rows := BuildTimelineRows(items, nil, nil, nil, true, false, false)
+	if len(rows) != 3 || rows[1].Role != "tools" || strings.HasPrefix(rows[1].SummaryLabel, "已中断") {
+		t.Fatalf("expected live turn group left unmarked, got %+v", rows)
+	}
+	rows = BuildTimelineRows(items, nil, nil, nil, false, false, false)
+	if !strings.HasPrefix(rows[1].SummaryLabel, "已中断") {
+		t.Fatalf("expected settled turn group marked interrupted, got %q", rows[1].SummaryLabel)
+	}
+}
+
 func TestFormatDurationShortHours(t *testing.T) {
 	cases := map[int64]string{
 		59_000:                        "59s",

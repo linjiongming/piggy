@@ -182,6 +182,7 @@ func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTim
 	}
 	canRun := func(idx int) bool { return livePhase && idx >= lastAssistant }
 	orphaned := func(idx int) bool { return !canRun(idx) && !(externalTurn && idx > lastUser) }
+	inLiveTurn := func(idx int) bool { return livePhase && idx > lastUser }
 
 	toolResults := make(map[string]gateway.TranscriptItem)
 	describedCalls := make(map[string]bool)
@@ -207,6 +208,7 @@ func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTim
 	var pendingEnd int64
 	var pendingAborted bool
 	var pendingInterrupted bool
+	var pendingLiveTurn bool
 	var pendingError bool
 	groupSeq := 0
 	var currentTurnStart int64
@@ -245,7 +247,7 @@ func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTim
 			}
 		}
 		isLive := live || anyRunning
-		summary, runningLabel := formatToolSummaryLabel(pendingSteps, pendingAborted, pendingInterrupted && !isLive, isLive)
+		summary, runningLabel := formatToolSummaryLabel(pendingSteps, pendingAborted, pendingInterrupted && !pendingLiveTurn && !isLive, isLive)
 		var elapsed int64
 		if pendingStart > 0 && pendingEnd >= pendingStart {
 			elapsed = pendingEnd - pendingStart
@@ -271,6 +273,7 @@ func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTim
 		pendingEnd = 0
 		pendingAborted = false
 		pendingInterrupted = false
+		pendingLiveTurn = false
 		pendingError = false
 	}
 
@@ -391,6 +394,9 @@ func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTim
 					added, removed := toolLineChange(part.ToolName, part.Input)
 					unresolved := (!hasRes || res.Status == "running") && it.Status != "aborted" && it.Status != "error"
 					running := unresolved && canRun(i)
+					if inLiveTurn(i) {
+						pendingLiveTurn = true
+					}
 					if unresolved && orphaned(i) {
 						pendingInterrupted = true
 					}
@@ -496,6 +502,9 @@ func BuildTimelineRows(items []gateway.TranscriptItem, timings []gateway.TurnTim
 				started = ts
 			}
 			noteTime(started, res.Timestamp)
+			if inLiveTurn(i) {
+				pendingLiveTurn = true
+			}
 			if res.Status == "running" && orphaned(i) {
 				pendingInterrupted = true
 			}
