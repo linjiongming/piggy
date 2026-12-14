@@ -372,7 +372,7 @@ export function createDriver(call, windowId) {
   }
 }
 
-export async function createSandbox(prefix) {
+export async function createSandbox(prefix, { onboarded = true } = {}) {
   const dir = await mkdtemp(join(tmpdir(), `piggy-e2e-${prefix}-`))
   const sessionDir = join(dir, "sessions")
   const piggyHome = join(dir, "home")
@@ -382,6 +382,9 @@ export async function createSandbox(prefix) {
   await mkdir(piggyHome, { recursive: true })
   await mkdir(agentDir, { recursive: true })
   await mkdir(cwd, { recursive: true })
+  if (onboarded) {
+    await writeFile(join(piggyHome, "preferences.json"), `${JSON.stringify({ onboarded: true })}\n`)
+  }
   return {
     dir,
     sessionDir,
