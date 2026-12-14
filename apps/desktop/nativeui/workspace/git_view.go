@@ -46,7 +46,7 @@ func viewGitLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				)
 		})
 		ui.Box().Style(style.Width(style.Fill), style.Grow(1), style.MinHeight(0)).Children(func() {
-			tree := ui.Tree(
+			tree := ui.TreeBase(
 				roots,
 				func(n *GitTreeNode) string { return n.Key },
 				func(n *GitTreeNode) []*GitTreeNode {

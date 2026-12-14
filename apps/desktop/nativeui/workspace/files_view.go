@@ -62,7 +62,7 @@ func viewFilesLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				case q != "":
 					viewFilteredFileResults(ts, st, hub)
 				default:
-					tree := ui.Tree(
+					tree := ui.TreeBase(
 						roots,
 						func(n *FileTreeNode) string { return n.Path },
 						func(n *FileTreeNode) []*FileTreeNode {
@@ -145,22 +145,12 @@ func viewTreeRow(ts *theme.ThemeState, hub *session.Hub, anim *treeAnim, p strin
 		ui.Row().Style(append([]style.Attr{
 			style.Width(style.Fill),
 			style.Height(style.Fill),
-			style.Gap(func() float32 { return ts.FontPx(6) }),
+			style.Gap(func() float32 { return ts.FontPx(treeGapPx) }),
 			style.Align(style.Center),
 		}, attrs...)...).Children(func() {
 			ui.DynamicOn(ts.UISize.Get, func(size float32) {
 				arrow := theme.ScalePx(size, 12)
-				ui.Box().Style(style.Width(theme.ScalePx(size, 4)), style.NoShrink(true))
-				for range r.Depth() {
-					ui.Box().Style(
-						style.Width(theme.ScalePx(size, treeIndentPx)),
-						style.Height(style.Fill),
-						style.Padding(0, 0, 0, arrow/2),
-						style.NoShrink(true),
-					).Children(func() {
-						ui.Box().Style(style.Width(1), style.Height(style.Fill), style.Background(theme.TreeGuide))
-					})
-				}
+				ui.Box().Style(style.Width(float32(r.Depth())*theme.ScalePx(size, treeIndentPx)), style.NoShrink(true))
 				if isDir {
 					theme.StaticIcon("chevron-right", arrow, style.Palette.TextMuted).Style(
 						ui.Animate(treeChevronTx),
@@ -184,7 +174,14 @@ func viewTreeRow(ts *theme.ThemeState, hub *session.Hub, anim *treeAnim, p strin
 		style.Width(style.Fill),
 		style.Height(func() style.Length { return style.Px(ts.FontPx(26)) }),
 		style.Cursor(style.CursorPointer),
-	).OnClick(func() {
+	).Draw(func(p *ui.Painter, rc ui.Rect) {
+		size := ts.UISize.Peek()
+		indent, lead := theme.ScalePx(size, treeIndentPx), ts.FontPx(treeGapPx)+theme.ScalePx(size, 6)
+		for i := range r.Depth() {
+			x := rc.X + lead + float32(i)*indent
+			p.Line(x, rc.Y, x, rc.Y+rc.H, 1, theme.TreeGuide)
+		}
+	}).OnClick(func() {
 		if isDir && !r.Expanded() {
 			anim.mark(p)
 		}
@@ -202,14 +199,16 @@ func viewTreeRow(ts *theme.ThemeState, hub *session.Hub, anim *treeAnim, p strin
 	})
 }
 
-const treeIndentPx = 14
+const (
+	treeGapPx    = 6
+	treeIndentPx = 14
+)
 
 func styleTree[T any](tree *ui.TreeElement[T, string], chosen *ui.Signal[string]) {
-	tree.Prefix(func(ui.TreeRow) {})
-	tree.RowStyle(style.Of(style.Radius(6), style.Hover(style.Background(theme.HoverBg))))
+	tree.RowStyle(style.Of(style.Padding(0, 6, 0, 0), style.Radius(6), style.Hover(style.Background(theme.HoverBg))))
 	tree.Select(chosen)
 	tree.SelectionColor(theme.SelectedBg)
-	tree.Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(4))
+	tree.Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(4), style.Overflow(style.Scroll))
 }
 
 func viewFilteredFileResults(ts *theme.ThemeState, st *State, hub *session.Hub) {
