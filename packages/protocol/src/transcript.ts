@@ -1,3 +1,4 @@
+import type { PiggyUiCard } from "./extension-ui.js"
 import type { ModelRef, ThinkingLevel } from "./model.js"
 import type { Task } from "./task.js"
 
@@ -110,7 +111,12 @@ export type SystemEvent =
     }
   | { kind: "compaction"; tokensBefore: number; summary: string }
   | { kind: "branch_summary"; summary: string }
-  | { kind: "extension_message"; customType: string; content: Array<TextContent | ImageContent> }
+  | {
+      kind: "extension_message"
+      customType: string
+      content: Array<TextContent | ImageContent>
+      card?: PiggyUiCard
+    }
   | { kind: "compaction_failed"; errorMessage: string }
   | { kind: "queued_send_failed"; errorMessage: string }
   | { kind: "extension_notice"; level: "warning" | "error"; message: string }

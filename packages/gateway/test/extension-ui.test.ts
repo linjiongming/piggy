@@ -2,6 +2,8 @@ import type { ExtensionUiRequest } from "@piggy/protocol"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { attributeStack, ExtensionUiBridge } from "../src/pi/extension-ui.js"
+import { toExtensionMessage } from "../src/pi/item-convert.js"
+import { parsePiggyUiCard } from "../src/pi/piggy-ui-card.js"
 
 function setup(attribute?: (stack: string) => string | undefined) {
   const sent: ExtensionUiRequest[] = []
@@ -19,8 +21,8 @@ afterEach(() => {
 })
 
 describe("扩展 UI 状态进会话快照", () => {
-  it("状态、标题、工作提示、widget 汇总成快照，清空后快照消失", () => {
-    const { bridge, ui, changes } = setup()
+  it("状态、标题、工作提示、widget 汇总成快照，不重复发旧 UI 事件，清空后快照消失", () => {
+    const { bridge, ui, sent, changes } = setup()
 
     expect(bridge.snapshot()).toBeUndefined()
     ui.setStatus("deploy", "构建中")
@@ -28,6 +30,7 @@ describe("扩展 UI 状态进会话快照", () => {
     ui.setWorkingMessage("等待镜像")
     ui.setWidget("steps", ["拉代码", "构建"], { placement: "belowEditor" })
 
+    expect(sent).toEqual([])
     expect(bridge.snapshot()).toEqual({
       title: "发布",
       workingMessage: "等待镜像",
@@ -167,5 +170,98 @@ describe("终端专属 API 安全空转并记诊断", () => {
       attributeStack(stack, ["G:\\home\\.piggy\\extensions\\demo\\index.ts", "G:\\home\\other.ts"]),
     ).toBe("G:\\home\\.piggy\\extensions\\demo\\index.ts")
     expect(attributeStack(stack, ["G:\\home\\other.ts"])).toBeUndefined()
+  })
+})
+
+describe("details.piggyUi 受控卡片协议校验", () => {
+  it("解析 kv_card、diff_summary、notice_card 并剥离 ANSI", () => {
+    const kv = parsePiggyUiCard({
+      piggyUi: {
+        version: 1,
+        kind: "kv_card",
+        title: "\u001b[1mPR 预检\u001b[0m",
+        badge: "通过",
+        tone: "success",
+        items: [{ label: "单测", value: "3.4s", tone: "info" }],
+        detail: "12 passed",
+      },
+    })
+    expect(kv).toEqual({
+      version: 1,
+      kind: "kv_card",
+      title: "PR 预检",
+      badge: "通过",
+      tone: "success",
+      items: [{ label: "单测", value: "3.4s", tone: "info" }],
+      detail: "12 passed",
+    })
+
+    const diff = parsePiggyUiCard({
+      piggyUi: {
+        version: 1,
+        kind: "diff_summary",
+        title: "变更审计",
+        files: [{ path: "a.ts", add: 10, del: 2 }],
+      },
+    })
+    expect(diff).toEqual({
+      version: 1,
+      kind: "diff_summary",
+      title: "变更审计",
+      files: [{ path: "a.ts", add: 10, del: 2 }],
+    })
+
+    const notice = parsePiggyUiCard({
+      piggyUi: {
+        version: 1,
+        kind: "notice_card",
+        title: "缓存偏高",
+        body: "当前 4.2 GB",
+        tone: "warning",
+      },
+    })
+    expect(notice).toEqual({
+      version: 1,
+      kind: "notice_card",
+      title: "缓存偏高",
+      body: "当前 4.2 GB",
+      tone: "warning",
+    })
+  })
+
+  it("非法版本、未知形状或空项安全回落普通文本消息", () => {
+    expect(
+      parsePiggyUiCard({ piggyUi: { version: 2, kind: "notice_card", title: "a", body: "b" } }),
+    ).toBeUndefined()
+    expect(
+      parsePiggyUiCard({ piggyUi: { version: 1, kind: "custom_html", title: "a" } }),
+    ).toBeUndefined()
+    expect(
+      parsePiggyUiCard({ piggyUi: { version: 1, kind: "kv_card", title: "a", items: [] } }),
+    ).toBeUndefined()
+    expect(
+      parsePiggyUiCard({
+        piggyUi: {
+          version: 1,
+          kind: "diff_summary",
+          title: "a",
+          files: [{ path: "x", add: -1, del: 0 }],
+        },
+      }),
+    ).toBeUndefined()
+
+    const fallback = toExtensionMessage("demo", "纯文本回落", {
+      piggyUi: { version: 99, kind: "kv_card" },
+    })
+    expect(fallback).toEqual({
+      kind: "extension_message",
+      customType: "demo",
+      content: [{ type: "text", text: "纯文本回落" }],
+    })
+
+    const withCard = toExtensionMessage("demo", "纯文本回落", {
+      piggyUi: { version: 1, kind: "notice_card", title: "提示", body: "内容", tone: "info" },
+    })
+    expect(withCard.kind === "extension_message" && withCard.card?.kind).toBe("notice_card")
   })
 })

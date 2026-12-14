@@ -444,6 +444,10 @@ func viewRetryRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSl
 func viewExtensionRow(ts *theme.ThemeState, st *State, hub *session.Hub, slot *RowSlot) {
 	ui.Dynamic(func() {
 		row := slot.Row.Get()
+		if row.ExtCard != nil {
+			viewPiggyCard(ts, st, hub, slot.ID, row.ExtCard)
+			return
+		}
 		n := notice{key: "ext:" + slot.ID, icon: "puzzle", title: row.EventTitle, detail: row.EventDetail}
 		if row.EventBody != "" || len(row.Images) > 0 {
 			n.panel = func() {

@@ -96,6 +96,13 @@ export type {
   ExtensionUiResponse,
   ExtensionUiSnapshot,
   ExtensionUiWidget,
+  PiggyUiCard,
+  PiggyUiDiffFile,
+  PiggyUiDiffSummaryCard,
+  PiggyUiKvCard,
+  PiggyUiKvItem,
+  PiggyUiNoticeCard,
+  PiggyUiTone,
 } from "./extension-ui.js"
 
 export type {

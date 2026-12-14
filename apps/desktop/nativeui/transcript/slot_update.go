@@ -36,7 +36,8 @@ func (sl *RowSlot) update(r session.TimelineRow) {
 			cur.Count != r.Count ||
 			!retryAttemptsEqual(cur.Attempts, r.Attempts) ||
 			len(cur.Images) != len(r.Images) ||
-			!modelSwitchEqual(cur.ModelSwitch, r.ModelSwitch) {
+			!modelSwitchEqual(cur.ModelSwitch, r.ModelSwitch) ||
+			!piggyCardEqual(cur.ExtCard, r.ExtCard) {
 			sl.Row.Set(r)
 		}
 	case "task":
@@ -79,6 +80,28 @@ func modelSwitchEqual(a, b *session.ModelSwitchEvent) bool {
 		modelRefEqual(a.To.Model, b.To.Model) &&
 		a.From.ThinkingLevel == b.From.ThinkingLevel &&
 		a.To.ThinkingLevel == b.To.ThinkingLevel
+}
+
+func piggyCardEqual(a, b *gateway.PiggyUICard) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	if a.Version != b.Version || a.Kind != b.Kind || a.Title != b.Title ||
+		a.Badge != b.Badge || a.Tone != b.Tone || a.Body != b.Body || a.Detail != b.Detail ||
+		len(a.Items) != len(b.Items) || len(a.Files) != len(b.Files) {
+		return false
+	}
+	for i := range a.Items {
+		if a.Items[i] != b.Items[i] {
+			return false
+		}
+	}
+	for i := range a.Files {
+		if a.Files[i] != b.Files[i] {
+			return false
+		}
+	}
+	return true
 }
 
 func taskRowChanged(a, b *gateway.TranscriptItem) bool {

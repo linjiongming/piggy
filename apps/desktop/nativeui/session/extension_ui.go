@@ -114,45 +114,6 @@ func (h *Hub) HandleExtensionUIRequest(sessionID string, req gateway.ExtensionUI
 		h.emitStateChanged()
 	case "notify":
 		h.Notify(req.NotifyType, req.Message)
-	case "setStatus":
-		b := h.Bucket(sessionID)
-		if b == nil {
-			return
-		}
-		status := maps.Clone(b.ExtStatus)
-		if status == nil {
-			status = make(map[string]string)
-		}
-		if req.StatusText == nil || *req.StatusText == "" {
-			delete(status, req.StatusKey)
-		} else {
-			status[req.StatusKey] = *req.StatusText
-		}
-		b.ExtStatus = status
-		h.extensionUIChanged(b)
-	case "setWidget":
-		b := h.Bucket(sessionID)
-		if b == nil {
-			return
-		}
-		widgets := slices.DeleteFunc(slices.Clone(b.ExtWidgets), func(w gateway.ExtensionUIWidget) bool {
-			return w.Key == req.WidgetKey
-		})
-		if len(req.WidgetLines) > 0 {
-			next := gateway.ExtensionUIWidget{Key: req.WidgetKey, Lines: slices.Clone(req.WidgetLines), Placement: req.WidgetPlacement}
-			if idx := slices.IndexFunc(b.ExtWidgets, func(w gateway.ExtensionUIWidget) bool { return w.Key == req.WidgetKey }); idx >= 0 {
-				widgets = slices.Insert(widgets, idx, next)
-			} else {
-				widgets = append(widgets, next)
-			}
-		}
-		b.ExtWidgets = widgets
-		h.extensionUIChanged(b)
-	case "setTitle":
-		if b := h.Bucket(sessionID); b != nil {
-			b.ExtTitle = strings.TrimSpace(req.Title)
-			h.extensionUIChanged(b)
-		}
 	case "set_editor_text":
 		b := h.Bucket(sessionID)
 		if b == nil {
@@ -177,12 +138,4 @@ func editorText(cur string, req gateway.ExtensionUIRequest) string {
 		return cur + req.Text
 	}
 	return req.Text
-}
-
-func (h *Hub) extensionUIChanged(b *Bucket) {
-	if b.ID != h.ActiveSessionID {
-		return
-	}
-	h.mirrorExtensionUI(b)
-	h.emitStateChanged()
 }

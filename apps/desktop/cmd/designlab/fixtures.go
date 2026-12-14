@@ -232,6 +232,48 @@ func extensionSession() *labSession {
 		meta: meta("s-ext", "扩展弹板与状态栏", labCwdOther, 8),
 		history: []gateway.TranscriptItem{
 			userAt("ext-u1", ts(30), "部署到预发环境"),
+			systemAt("ext-card-kv", ts(30)+200, gateway.SystemEvent{
+				Kind:       "extension_message",
+				CustomType: "pr-check",
+				Content:    []gateway.ContentPart{text("PR 预检摘要：全部通过")},
+				Card: &gateway.PiggyUICard{
+					Version: 1,
+					Kind:    "kv_card",
+					Title:   "PR 预检摘要",
+					Badge:   "通过",
+					Tone:    "success",
+					Items: []gateway.PiggyUIKvItem{
+						{Label: "改动文件", Value: "6 个"},
+						{Label: "单测耗时", Value: "3.4s", Tone: "info"},
+						{Label: "契约校验", Value: "TS ↔ Go 一致", Tone: "success"},
+					},
+					Detail: "packages/gateway/test/extension-ui.test.ts · 12 passed",
+				},
+			}),
+			systemAt("ext-card-diff", ts(30)+400, gateway.SystemEvent{
+				Kind:       "extension_message",
+				CustomType: "pr-check",
+				Card: &gateway.PiggyUICard{
+					Version: 1,
+					Kind:    "diff_summary",
+					Title:   "变更影响审计",
+					Files: []gateway.PiggyUIDiffFile{
+						{Path: "packages/gateway/src/pi/resource-loader.ts", Add: 28, Del: 6},
+						{Path: "apps/desktop/nativeui/transcript/ext_card.go", Add: 175, Del: 0},
+					},
+				},
+			}),
+			systemAt("ext-card-notice", ts(30)+600, gateway.SystemEvent{
+				Kind:       "extension_message",
+				CustomType: "release-helper",
+				Card: &gateway.PiggyUICard{
+					Version: 1,
+					Kind:    "notice_card",
+					Title:   "构建缓存占用偏高",
+					Body:    "当前本地缓存 4.2 GB，建议执行清理命令释放空间。",
+					Tone:    "warning",
+				},
+			}),
 			assistantAt("ext-a1", ts(31), text("部署扩展需要你选择目标环境。")),
 		},
 		extUI: &gateway.ExtensionUISnapshot{

@@ -1,6 +1,7 @@
 package session
 
 import (
+	"encoding/json"
 	"testing"
 
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
@@ -80,5 +81,38 @@ func TestSetEditorTextInsertAppendsToDraft(t *testing.T) {
 	h.HandleExtensionUIRequest("s1", gateway.ExtensionUIRequest{Method: "set_editor_text", Text: "new"})
 	if h.Draft != "new" {
 		t.Fatalf("replace draft = %q", h.Draft)
+	}
+}
+
+func TestExtensionMessageCarriesPiggyUiCardInTimeline(t *testing.T) {
+	raw := `{
+		"id": "card-1",
+		"role": "system",
+		"timestamp": 1000,
+		"event": {
+			"kind": "extension_message",
+			"customType": "pr-check",
+			"content": [],
+			"card": {
+				"version": 1,
+				"kind": "kv_card",
+				"title": "PR 预检摘要",
+				"badge": "通过",
+				"tone": "success",
+				"items": [{"label": "单测", "value": "3.4s", "tone": "info"}],
+				"detail": "12 passed"
+			}
+		}
+	}`
+	var item gateway.TranscriptItem
+	if err := json.Unmarshal([]byte(raw), &item); err != nil {
+		t.Fatalf("unmarshal card item: %v", err)
+	}
+	rows := BuildTimelineRows([]gateway.TranscriptItem{item}, nil, nil, nil, false, false, false)
+	if len(rows) != 1 || rows[0].Role != "extension" || rows[0].ExtCard == nil {
+		t.Fatalf("expected extension card row, got: %+v", rows)
+	}
+	if rows[0].ExtCard.Kind != "kv_card" || len(rows[0].ExtCard.Items) != 1 || rows[0].ExtCard.Items[0].Tone != "info" {
+		t.Fatalf("unexpected ExtCard: %+v", rows[0].ExtCard)
 	}
 }

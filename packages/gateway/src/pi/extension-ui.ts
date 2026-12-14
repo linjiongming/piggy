@@ -264,7 +264,6 @@ export class ExtensionUiBridge {
 
       if (clean) this.statuses.set(key, clean)
       else this.statuses.delete(key)
-      this.emit({ method: "setStatus", statusKey: key, statusText: clean || undefined })
       this.onStateChange()
     },
     setWorkingMessage: (message) => {
@@ -286,12 +285,6 @@ export class ExtensionUiBridge {
 
       if (lines.length > 0) this.widgets.set(key, { key, lines, ...placement })
       else this.widgets.delete(key)
-      this.emit({
-        method: "setWidget",
-        widgetKey: key,
-        widgetLines: lines.length > 0 ? lines : undefined,
-        ...(placement.placement ? { widgetPlacement: placement.placement } : {}),
-      })
       this.onStateChange()
     },
     setFooter: (factory) => {
@@ -303,7 +296,6 @@ export class ExtensionUiBridge {
     setTitle: (title) => {
       const clean = sanitizeLine(title, STATUS_LIMIT)
       this.title = clean || undefined
-      this.emit({ method: "setTitle", title: clean })
       this.onStateChange()
     },
     custom: <T>() => {

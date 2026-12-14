@@ -189,10 +189,13 @@ func buildSystemTimelineRow(it gateway.TranscriptItem) (TimelineRow, bool) {
 	case "extension_message":
 		body := strings.TrimSpace(JoinTextParts(ev.Content))
 		imgs := collectImages(ev.Content)
-		if body == "" && len(imgs) == 0 && strings.TrimSpace(ev.CustomType) == "" {
+		if ev.Card == nil && body == "" && len(imgs) == 0 && strings.TrimSpace(ev.CustomType) == "" {
 			return TimelineRow{}, false
 		}
 		title := strings.TrimSpace(ev.CustomType)
+		if title == "" && ev.Card != nil {
+			title = strings.TrimSpace(ev.Card.Title)
+		}
 		if title == "" {
 			title = locales.EventExtMessage()
 		}
@@ -205,6 +208,7 @@ func buildSystemTimelineRow(it gateway.TranscriptItem) (TimelineRow, bool) {
 		}
 		row.EventBody = body
 		row.Images = imgs
+		row.ExtCard = ev.Card
 		return row, true
 	}
 	return TimelineRow{}, false

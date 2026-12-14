@@ -1,0 +1,213 @@
+package transcript
+
+import (
+	"fmt"
+
+	"github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+	"github.com/minuque/piggy/apps/desktop/locales"
+	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
+	"github.com/minuque/piggy/apps/desktop/nativeui/session"
+	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
+)
+
+func cardToneColors(tone string) (fg, bg, border style.Color) {
+	switch tone {
+	case "info":
+		return theme.Cyan, theme.CyanSubtle, theme.Cyan.Alpha(0.32)
+	case "success":
+		return style.Palette.Success, theme.SuccessSubtle, style.Palette.Success.Alpha(0.32)
+	case "warning":
+		return theme.WarningSolid, theme.WarningSolid.Alpha(0.11), theme.WarningSolid.Alpha(0.35)
+	case "danger":
+		return theme.DangerSolid, theme.DangerSubtle, theme.DangerSolid.Alpha(0.35)
+	default:
+		return style.Palette.Text, theme.SurfaceCard, theme.BorderSubtle
+	}
+}
+
+func cardNoticeIcon(tone string) string {
+	switch tone {
+	case "warning":
+		return "triangle-alert"
+	case "danger":
+		return "circle-alert"
+	case "info":
+		return "info"
+	default:
+		return "puzzle"
+	}
+}
+
+func viewPiggyCard(ts *theme.ThemeState, st *State, hub *session.Hub, slotID string, card *gateway.PiggyUICard) {
+	ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
+		switch card.Kind {
+		case "kv_card":
+			viewKvCard(ts, st, hub, slotID, card)
+		case "diff_summary":
+			viewDiffSummaryCard(ts, st, hub, slotID, card)
+		case "notice_card":
+			viewNoticeCard(ts, card)
+		}
+	})
+}
+
+func viewCardShell(ts *theme.ThemeState, bg, border style.Color, body func()) {
+	ui.Column().Style(
+		style.MaxWidth(ts.ChatWidthLength),
+		style.Width(style.Fill),
+		style.Padding(11, 14),
+		style.Gap(8),
+		style.Radius(10),
+		style.Background(bg),
+		style.BorderWidth(1),
+		style.BorderColor(border),
+	).Children(body)
+}
+
+func viewCardDetail(ts *theme.ThemeState, st *State, hub *session.Hub, key, detail string) {
+	if detail == "" {
+		return
+	}
+	open := ui.NewSignal(isExpanded(hub, key))
+	cp := ui.CollapsibleBase(open)
+	tr := cp.Trigger.
+		Key(key).
+		Label(locales.CommonExpand()).
+		Style(
+			style.Width(style.Fill),
+			style.Align(style.Center),
+			style.Gap(6),
+			style.Padding(2, 0, 0, 0),
+			style.Cursor(style.CursorPointer),
+		).
+		OnChange(func() {
+			st.HoldPlace()
+			setExpanded(hub, key, open.Peek())
+		})
+	tr.Children(func() {
+		ui.Text(func() string {
+			if open.Get() {
+				return locales.CommonCollapse()
+			}
+			return locales.CommonExpand()
+		}).Style(style.FontSize(12), style.TextColor(style.Palette.TextMuted))
+		viewDisclosureChevron(tr, open, 13)
+	})
+	cp.Panel(func(panel ui.Element) {
+		panel.Style(style.Width(style.Fill), style.Padding(4, 0, 0, 0), collapsePanelMotion())
+		ui.Text(detail).Style(
+			style.Font(ts.MonoFont),
+			style.FontSize(12),
+			style.TextColor(style.Palette.TextMuted),
+		)
+	})
+}
+
+func viewKvCard(ts *theme.ThemeState, st *State, hub *session.Hub, slotID string, card *gateway.PiggyUICard) {
+	viewCardShell(ts, theme.SurfaceCard, theme.BorderSubtle, func() {
+		ui.Row().Style(style.Width(style.Fill), style.Gap(8), style.Align(style.Center)).Children(func() {
+			ui.Text(card.Title).Style(style.FontSize(13.5), style.FontWeight(600), style.Grow(1), style.MinWidth(0))
+			if card.Badge != "" {
+				fg, bg, _ := cardToneColors(card.Tone)
+				if card.Tone == "" || card.Tone == "default" {
+					fg = style.Palette.TextMuted
+					bg = style.Palette.SurfaceHover
+				}
+				ui.Text(card.Badge).Style(
+					style.FontSize(11.5),
+					style.FontWeight(500),
+					style.TextColor(fg),
+					style.Background(bg),
+					style.Padding(1, 7),
+					style.Radius(5),
+					style.NoShrink(true),
+				)
+			}
+		})
+		ui.Row().Style(style.Width(style.Fill), style.Gap(8), style.Wrap(true)).Children(func() {
+			for idx, it := range card.Items {
+				fg, _, _ := cardToneColors(it.Tone)
+				ui.Column().Key(fmt.Sprintf("kv:%s:%d", slotID, idx)).Style(
+					style.Grow(1),
+					style.MinWidth(130),
+					style.Padding(7, 10),
+					style.Gap(2),
+					style.Radius(7),
+					style.Background(style.Palette.Background),
+					style.BorderWidth(1),
+					style.BorderColor(theme.BorderSubtle),
+				).Children(func() {
+					ui.Text(it.Label).Style(style.FontSize(11.5), style.TextColor(style.Palette.TextMuted), style.MaxLines(1))
+					ui.Text(it.Value).Style(style.FontSize(13.5), style.FontWeight(600), style.TextColor(fg), style.MaxLines(1))
+				})
+			}
+		})
+		viewCardDetail(ts, st, hub, "card:"+slotID, card.Detail)
+	})
+}
+
+func viewDiffSummaryCard(ts *theme.ThemeState, st *State, hub *session.Hub, slotID string, card *gateway.PiggyUICard) {
+	viewCardShell(ts, theme.SurfaceCard, theme.BorderSubtle, func() {
+		ui.Row().Style(style.Width(style.Fill), style.Gap(7), style.Align(style.Center)).Children(func() {
+			theme.StaticIcon("git-compare", 14, style.Palette.TextMuted)
+			ui.Text(card.Title).Style(style.FontSize(13.5), style.FontWeight(600), style.Grow(1), style.MinWidth(0))
+		})
+		ui.Column().Style(
+			style.Width(style.Fill),
+			style.Radius(7),
+			style.Background(style.Palette.Background),
+			style.BorderWidth(1),
+			style.BorderColor(theme.BorderSubtle),
+		).Children(func() {
+			for idx, f := range card.Files {
+				if idx > 0 {
+					ui.Box().Style(style.Width(style.Fill), style.Height(1), style.Background(theme.BorderSubtle))
+				}
+				ui.Row().Key(fmt.Sprintf("diff:%s:%d", slotID, idx)).Style(
+					style.Width(style.Fill),
+					style.Padding(6, 10),
+					style.Gap(8),
+					style.Align(style.Center),
+				).Children(func() {
+					ui.Text(f.Path).Tooltip(f.Path).Style(
+						style.Font(ts.MonoFont),
+						style.FontSize(12),
+						style.Grow(1),
+						style.MinWidth(0),
+						style.MaxLines(1),
+					)
+					ui.Row().Style(style.Gap(6), style.NoShrink(true)).Children(func() {
+						ui.Text(fmt.Sprintf("+%d", f.Add)).Style(
+							style.Font(ts.MonoFont),
+							style.FontSize(11.5),
+							style.FontWeight(500),
+							style.TextColor(style.Palette.Success),
+						)
+						ui.Text(fmt.Sprintf("-%d", f.Del)).Style(
+							style.Font(ts.MonoFont),
+							style.FontSize(11.5),
+							style.FontWeight(500),
+							style.TextColor(theme.DangerSolid),
+						)
+					})
+				})
+			}
+		})
+		viewCardDetail(ts, st, hub, "card:"+slotID, card.Detail)
+	})
+}
+
+func viewNoticeCard(ts *theme.ThemeState, card *gateway.PiggyUICard) {
+	fg, bg, border := cardToneColors(card.Tone)
+	if card.Tone == "" || card.Tone == "default" {
+		fg = style.Palette.TextMuted
+	}
+	viewCardShell(ts, bg, border, func() {
+		ui.Row().Style(style.Width(style.Fill), style.Gap(7), style.Align(style.Center)).Children(func() {
+			theme.StaticIcon(cardNoticeIcon(card.Tone), 14, fg)
+			ui.Text(card.Title).Style(style.FontSize(13.5), style.FontWeight(600), style.Grow(1), style.MinWidth(0))
+		})
+		ui.Text(card.Body).Style(style.FontSize(13), style.TextColor(style.Palette.Text))
+	})
+}

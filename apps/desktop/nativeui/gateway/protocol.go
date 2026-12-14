@@ -103,6 +103,7 @@ type SystemEvent struct {
 	Summary       string          `json:"summary,omitempty"`
 	CustomType    string          `json:"customType,omitempty"`
 	Content       []ContentPart   `json:"content,omitempty"`
+	Card          *PiggyUICard    `json:"card,omitempty"`
 	ErrorMessage  string          `json:"errorMessage,omitempty"`
 	Level         string          `json:"level,omitempty"`
 	Message       string          `json:"message,omitempty"`
@@ -225,22 +226,41 @@ type TranscriptProgress struct {
 }
 
 type ExtensionUIRequest struct {
-	ID              string   `json:"id"`
-	Method          string   `json:"method"`
-	Title           string   `json:"title,omitempty"`
-	Options         []string `json:"options,omitempty"`
-	Message         string   `json:"message,omitempty"`
-	Placeholder     string   `json:"placeholder,omitempty"`
-	Prefill         string   `json:"prefill,omitempty"`
-	Timeout         int      `json:"timeout,omitempty"`
-	NotifyType      string   `json:"notifyType,omitempty"`
-	StatusKey       string   `json:"statusKey,omitempty"`
-	StatusText      *string  `json:"statusText,omitempty"`
-	WidgetKey       string   `json:"widgetKey,omitempty"`
-	WidgetLines     []string `json:"widgetLines,omitempty"`
-	WidgetPlacement string   `json:"widgetPlacement,omitempty"`
-	Text            string   `json:"text,omitempty"`
-	Mode            string   `json:"mode,omitempty"`
+	ID          string   `json:"id"`
+	Method      string   `json:"method"`
+	Title       string   `json:"title,omitempty"`
+	Options     []string `json:"options,omitempty"`
+	Message     string   `json:"message,omitempty"`
+	Placeholder string   `json:"placeholder,omitempty"`
+	Prefill     string   `json:"prefill,omitempty"`
+	Timeout     int      `json:"timeout,omitempty"`
+	NotifyType  string   `json:"notifyType,omitempty"`
+	Text        string   `json:"text,omitempty"`
+	Mode        string   `json:"mode,omitempty"`
+}
+
+type PiggyUIKvItem struct {
+	Label string `json:"label"`
+	Value string `json:"value"`
+	Tone  string `json:"tone,omitempty"`
+}
+
+type PiggyUIDiffFile struct {
+	Path string `json:"path"`
+	Add  int    `json:"add"`
+	Del  int    `json:"del"`
+}
+
+type PiggyUICard struct {
+	Version int               `json:"version"`
+	Kind    string            `json:"kind"`
+	Title   string            `json:"title"`
+	Badge   string            `json:"badge,omitempty"`
+	Tone    string            `json:"tone,omitempty"`
+	Items   []PiggyUIKvItem   `json:"items,omitempty"`
+	Files   []PiggyUIDiffFile `json:"files,omitempty"`
+	Body    string            `json:"body,omitempty"`
+	Detail  string            `json:"detail,omitempty"`
 }
 
 type ExtensionUIWidget struct {

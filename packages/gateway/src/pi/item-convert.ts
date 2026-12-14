@@ -10,6 +10,7 @@ import type {
   Usage,
   UserTranscriptItem,
 } from "@piggy/protocol"
+import { parsePiggyUiCard } from "./piggy-ui-card.js"
 
 type AgentMessage = Extract<SessionEntry, { type: "message" }>["message"]
 
@@ -227,8 +228,18 @@ export function toTaskItem(
 
 type CustomContent = Extract<SessionEntry, { type: "custom_message" }>["content"]
 
-export function toExtensionMessage(customType: string, content: CustomContent): SystemEvent {
-  return { kind: "extension_message", customType, content: toMedia(content) }
+export function toExtensionMessage(
+  customType: string,
+  content: CustomContent,
+  details?: unknown,
+): SystemEvent {
+  const card = parsePiggyUiCard(details)
+  return {
+    kind: "extension_message",
+    customType,
+    content: toMedia(content),
+    ...(card ? { card } : {}),
+  }
 }
 
 function systemEvent(entry: SessionEntry): SystemEvent | undefined {
@@ -238,7 +249,9 @@ function systemEvent(entry: SessionEntry): SystemEvent | undefined {
     case "branch_summary":
       return { kind: "branch_summary", summary: entry.summary }
     case "custom_message":
-      return entry.display ? toExtensionMessage(entry.customType, entry.content) : undefined
+      return entry.display
+        ? toExtensionMessage(entry.customType, entry.content, entry.details)
+        : undefined
     default:
       return undefined
   }

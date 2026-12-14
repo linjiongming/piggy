@@ -88,6 +88,7 @@ type TimelineRow struct {
 	EventTitle   string
 	EventDetail  string
 	EventBody    string
+	ExtCard      *gateway.PiggyUICard
 	ModelSwitch  *ModelSwitchEvent
 	Queued       *gateway.QueuedMessage
 	QueueIndex   int

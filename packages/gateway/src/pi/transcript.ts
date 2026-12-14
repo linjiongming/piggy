@@ -382,7 +382,7 @@ export class TranscriptProjection {
             ? {
                 id,
                 role: "system" as const,
-                event: toExtensionMessage(message.customType, message.content),
+                event: toExtensionMessage(message.customType, message.content, message.details),
                 timestamp: message.timestamp,
               }
             : undefined)
