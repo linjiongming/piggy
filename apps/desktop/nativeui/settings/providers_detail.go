@@ -17,8 +17,8 @@ func viewProviderDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act A
 	ui.Column().Key("provider-detail:"+prov.ID).Style(
 		s.Width(s.Fill),
 		s.Height(s.Fill),
-		s.Padding(18, 24, 20, 2),
-		s.Gap(16),
+		s.Padding(18, 24, 0, 2),
+		s.Gap(12),
 	).Children(func() {
 		viewProviderHeader(ts, st, prov)
 		viewProviderConnection(ts, st, hub, act, prov)
