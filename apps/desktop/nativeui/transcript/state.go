@@ -61,6 +61,7 @@ type State struct {
 	Activity         *ui.Signal[*gateway.SessionActivity]
 	ActivityLabel    *ui.Signal[string]
 	ActivityOverride *ui.Signal[string]
+	ExtWorking       *ui.Signal[string]
 	ClockRunning     *ui.Signal[bool]
 	ClockSig         *ui.Signal[int64]
 	LightboxOpen     *ui.Signal[bool]
@@ -108,6 +109,7 @@ func NewState(hub *session.Hub, openExternal func(string)) *State {
 		Activity:         ui.NewSignalFunc[*gateway.SessionActivity](nil, activityEqual),
 		ActivityLabel:    ui.NewSignal(locales.ActivityWorking()),
 		ActivityOverride: ui.NewSignal(""),
+		ExtWorking:       ui.NewSignal(""),
 		ClockRunning:     ui.NewSignal(false),
 		ClockSig:         ui.NewSignal(time.Now().UnixMilli()),
 		LightboxOpen:     ui.NewSignal(false),
@@ -209,12 +211,17 @@ func (s *State) SyncStatus(hub *session.Hub) {
 	s.Activity.Set(act)
 	override := formatActivityText(act, 0, false)
 	s.ActivityOverride.Set(override)
-	if override != "" {
+	extWorking := strings.TrimSpace(hub.ExtWorkingMessage)
+	s.ExtWorking.Set(extWorking)
+	switch {
+	case override != "":
 		s.ActivityLabel.Set(override)
-	} else {
+	case extWorking != "":
+		s.ActivityLabel.Set(extWorking)
+	default:
 		s.ActivityLabel.Set(locales.ActivityWorking())
 	}
-	s.ClockRunning.Set(hub.CurrentPhase() == "turn" || act != nil || s.liveElapsed())
+	s.ClockRunning.Set(hub.CurrentPhase() == "turn" || act != nil || extWorking != "" || s.liveElapsed())
 }
 
 func (s *State) liveElapsed() bool {
@@ -277,6 +284,9 @@ func (s *State) FormatActivityLabel(nowMs int64) string {
 	if ov := s.FormatActivityOverride(nowMs); ov != "" {
 		return ov
 	}
+	if msg := s.ExtWorking.Get(); msg != "" {
+		return msg
+	}
 	return locales.ActivityWorking()
 }
 
@@ -320,7 +330,8 @@ func (s *State) SyncRows(hub *session.Hub) {
 
 	lastBusy := len(rows) > 0 && (rows[len(rows)-1].Streaming || (rows[len(rows)-1].Role == "tools" && rows[len(rows)-1].Live))
 	hasActivity := hub.Transcript != nil && hub.Transcript.Snapshot.Activity != nil
-	showTurnTail := (phase == "turn" || hasActivity) && !lastBusy
+	hasExtWorking := strings.TrimSpace(hub.ExtWorkingMessage) != ""
+	showTurnTail := (phase == "turn" || hasActivity || hasExtWorking) && !lastBusy
 	queued := session.QueueTimelineRows(hub.ActiveQueue())
 	total := len(rows) + len(queued)
 	if showTurnTail {

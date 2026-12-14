@@ -59,3 +59,58 @@ func TestStreamingThinkingWithoutTurnPhaseKeepsClockRunning(t *testing.T) {
 		t.Fatalf("expected the live elapsed to follow the clock, got %q", tt.Texts())
 	}
 }
+
+func TestExtWorkingMessageDrivesTurnTailAndYieldsToSystemActivity(t *testing.T) {
+	ts := theme.NewThemeState()
+	st := NewState(nil, nil)
+	hub := session.NewHub(nil, "", session.HubHooks{})
+	hub.ActiveSessionID = "s1"
+	nowMs := time.Now().UnixMilli()
+
+	hub.ApplySessionSnapshot(gateway.SessionSnapshot{
+		ID:    "s1",
+		Phase: "idle",
+		Transcript: []gateway.TranscriptItem{
+			{ID: "u1", Role: "user", Timestamp: nowMs - 2000, Content: []gateway.ContentPart{{Type: "text", Text: "/pr-check"}}},
+		},
+		ExtensionUI: &gateway.ExtensionUISnapshot{
+			WorkingMessage: "正在跑预检单测…",
+		},
+	})
+	st.SyncRows(hub)
+
+	if !st.ClockRunning.Peek() {
+		t.Fatalf("expected clock running while ExtWorkingMessage is active")
+	}
+	if got := st.FormatActivityLabel(nowMs); got != "正在跑预检单测…" {
+		t.Fatalf("label = %q, want 正在跑预检单测…", got)
+	}
+
+	tt := ui.NewTester(func() {
+		View(ts, st, hub, func() float32 { return 0 })
+	}, 900, 700)
+	defer tt.Close()
+	tt.Frame()
+	if !tt.HasText("正在跑预检单测…") {
+		t.Fatalf("expected ExtWorkingMessage rendered in turn tail, got %q", tt.Texts())
+	}
+
+	hub.ApplySessionSnapshot(gateway.SessionSnapshot{
+		ID:       "s1",
+		Phase:    "compaction",
+		Activity: &gateway.SessionActivity{Kind: "compaction", Reason: "overflow"},
+		ExtensionUI: &gateway.ExtensionUISnapshot{
+			WorkingMessage: "正在跑预检单测…",
+		},
+	})
+	st.SyncRows(hub)
+	if got := st.FormatActivityLabel(nowMs); got != "正在压缩上下文（overflow）" {
+		t.Fatalf("system activity should take precedence, got %q", got)
+	}
+
+	hub.ApplySessionSnapshot(gateway.SessionSnapshot{ID: "s1", Phase: "idle"})
+	st.SyncRows(hub)
+	if st.ClockRunning.Peek() {
+		t.Fatalf("expected clock stopped after ExtWorkingMessage cleared")
+	}
+}
