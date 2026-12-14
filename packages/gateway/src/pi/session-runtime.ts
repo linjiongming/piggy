@@ -35,7 +35,7 @@ import { activityTime } from "./session-scan.js"
 import { TranscriptProjection } from "./transcript.js"
 import { lightLiveProgress } from "./transcript-page.js"
 import { readTurnTimings } from "./turn-timing.js"
-import { parseAskAnswers } from "./ask-answers.js"
+import { ASK_DECLINED_TEXT, parseAskAnswers } from "./ask-answers.js"
 
 const SNAPSHOT_SKIP_EVENTS = new Set([
   "message_start",
@@ -161,23 +161,41 @@ export class PiHostSession implements SessionRuntime {
     await this.exclusive(async () => {
       await this.rejectIfAppended()
       const parsed = parseAskAnswers(answers)
-      const asked = this.session.sessionManager
-        .getBranch()
-        .some(
-          (entry) =>
-            entry.type === "message" &&
-            entry.message.role === "toolResult" &&
-            entry.message.toolName === ASK_TOOL &&
-            entry.message.toolCallId === toolCallId,
-        )
 
-      if (!parsed || !asked)
+      if (!parsed || !this.askResultId(toolCallId))
         throw new GatewayError("invalid_request", "ask answers do not match an ask tool call")
       this.session.sessionManager.appendCustomEntry(ASK_ANSWERS_ENTRY, {
         toolCallId,
         answers: parsed,
       })
     })
+  }
+
+  async declineAsk(toolCallId: string): Promise<void> {
+    await this.exclusive(async () => {
+      await this.rejectIfAppended()
+      const resultId = this.askResultId(toolCallId)
+
+      if (!resultId) throw new GatewayError("invalid_request", "no ask tool call to decline")
+      const manager = this.session.sessionManager
+      manager.appendCustomEntry(ASK_ANSWERS_ENTRY, { toolCallId, cancelled: true })
+      manager.appendContextEdit(resultId, {
+        content: [{ type: "text", text: ASK_DECLINED_TEXT }],
+      })
+      this.session.refreshContext()
+    })
+  }
+
+  private askResultId(toolCallId: string): string | undefined {
+    return this.session.sessionManager
+      .getBranch()
+      .find(
+        (entry) =>
+          entry.type === "message" &&
+          entry.message.role === "toolResult" &&
+          entry.message.toolName === ASK_TOOL &&
+          entry.message.toolCallId === toolCallId,
+      )?.id
   }
 
   hasRunningTasks(): boolean {

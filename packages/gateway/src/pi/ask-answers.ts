@@ -7,6 +7,9 @@ import {
   type TranscriptItem,
 } from "@piggy/protocol"
 
+export const ASK_DECLINED_TEXT =
+  "The user closed these questions without answering. Do not assume an answer; continue only from their next message."
+
 const KINDS = new Set<AskAnswer["kind"]>(["option", "custom", "multi"])
 
 function parseAnswer(value: unknown): AskAnswer | undefined {
@@ -40,15 +43,25 @@ export function parseAskAnswers(value: unknown): AskAnswer[] | undefined {
   return answers.length === value.length ? answers : undefined
 }
 
-function readAskAnswers(entries: readonly SessionEntry[]): Map<string, AskAnswer[]> {
-  const found = new Map<string, AskAnswer[]>()
+type AskOutcome = { answers: AskAnswer[]; cancelled: boolean }
+
+function readAskAnswers(entries: readonly SessionEntry[]): Map<string, AskOutcome> {
+  const found = new Map<string, AskOutcome>()
 
   for (const entry of entries) {
     if (entry.type !== "custom" || entry.customType !== ASK_ANSWERS_ENTRY) continue
-    const data = entry.data as { toolCallId?: unknown; answers?: unknown } | undefined
-    const answers = parseAskAnswers(data?.answers)
+    const data = entry.data as
+      | { toolCallId?: unknown; answers?: unknown; cancelled?: unknown }
+      | undefined
 
-    if (typeof data?.toolCallId === "string" && answers) found.set(data.toolCallId, answers)
+    if (typeof data?.toolCallId !== "string") continue
+    if (data.cancelled === true) {
+      found.set(data.toolCallId, { answers: [], cancelled: true })
+      continue
+    }
+    const answers = parseAskAnswers(data.answers)
+
+    if (answers) found.set(data.toolCallId, { answers, cancelled: false })
   }
 
   return found
@@ -63,9 +76,9 @@ export function withAskAnswers(
   if (recorded.size === 0) return items
   return items.map((item) => {
     if (item.role !== "tool" || item.toolName !== ASK_TOOL) return item
-    const answers = recorded.get(item.toolCallId)
+    const outcome = recorded.get(item.toolCallId)
 
-    if (!answers || item.details !== undefined) return item
-    return { ...item, details: { answers, cancelled: false } as unknown as JsonValue }
+    if (!outcome || item.details !== undefined) return item
+    return { ...item, details: outcome as unknown as JsonValue }
   })
 }

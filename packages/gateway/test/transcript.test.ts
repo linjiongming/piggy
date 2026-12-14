@@ -163,6 +163,26 @@ describe("TranscriptProjection", () => {
 
     expect(tools.map((item) => item.details)).toEqual([{ answers, cancelled: false }, rpiv])
   })
+
+  it("关闭 ask 落盘的拒绝记录投影为 cancelled details", () => {
+    const manager = SessionManager.inMemory("/tmp")
+
+    manager.appendMessage({ role: "user", content: "换掉 moment", timestamp: 1000 })
+    manager.appendMessage(
+      assistantMessage({
+        stopReason: "toolUse",
+        content: [{ type: "toolCall", id: "ask-1", name: "ask_user_question", arguments: {} }],
+      }),
+    )
+    manager.appendMessage(toolResultMessage({ toolCallId: "ask-1", toolName: "ask_user_question" }))
+    manager.appendCustomEntry("piggy.ask-answers", { toolCallId: "ask-1", cancelled: true })
+
+    const tool = new TranscriptProjection()
+      .transcript(manager.getBranch())
+      .find((item) => item.role === "tool")
+
+    expect(tool?.details).toEqual({ answers: [], cancelled: true })
+  })
 })
 
 describe("同一分支上投影只在末尾追加", () => {

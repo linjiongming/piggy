@@ -624,6 +624,24 @@ func (c *labClient) RecordAskAnswers(_ context.Context, sessionID, toolCallID st
 	return &snap, nil
 }
 
+func (c *labClient) DeclineAsk(_ context.Context, sessionID, toolCallID string) (*gateway.SessionSnapshot, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	s, err := c.session(sessionID)
+	if err != nil {
+		return nil, err
+	}
+	details, _ := json.Marshal(map[string]any{"answers": []gateway.AskAnswer{}, "cancelled": true})
+	for i := range s.history {
+		if s.history[i].ToolCallID == toolCallID && s.history[i].Role == "tool" {
+			s.history[i].Details = details
+		}
+	}
+	s.meta.AwaitingAnswer = false
+	snap := c.snapshotLocked(s)
+	return &snap, nil
+}
+
 func (c *labClient) RespondExtensionUI(context.Context, string, gateway.ExtensionUIResponse) error {
 	return nil
 }

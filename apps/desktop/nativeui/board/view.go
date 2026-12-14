@@ -168,15 +168,8 @@ func viewActiveBoard(ts *theme.ThemeState, st *State, hub *session.Hub, b *sessi
 					viewSelect(st, b, q, func() { pickOption(0, st.FocusIdx.Peek()) }, cancel)
 					return
 				}
-				ui.Row().Style(s.Width(s.Fill), s.Gap(12), s.Align(s.Start)).Children(func() {
-					ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(4)).Children(func() {
-						badge := q.Header
-						if badge == "" {
-							badge = locales.BoardNeedsConfirm()
-						}
-						ui.Text(badge).Style(s.FontSize(11.5), s.FontWeight(600), s.TextColor(s.Palette.Accent))
-						ui.Text(q.Question).Style(s.FontWeight(600), s.FontSize(14.5))
-					})
+				ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Start)).Children(func() {
+					viewQuestionTitle(q.Question)
 					ui.Toolbar(func() {
 						if len(b.Questions) > 1 {
 							theme.IconButton("chevron-left", locales.BoardPrev()).Key("board-prev").Disabled(step == 0).OnClick(func() {

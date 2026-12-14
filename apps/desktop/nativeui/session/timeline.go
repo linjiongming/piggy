@@ -76,6 +76,7 @@ type TimelineRow struct {
 	LastInTurn   bool
 	AskLines     []AskRecordLine
 	AskFiles     []AttachedFile
+	AskDeclined  bool
 	Images       []gateway.ContentPart
 	UserMsg      *ParsedUserMessage
 	EventKind    string
