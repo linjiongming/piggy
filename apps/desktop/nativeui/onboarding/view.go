@@ -1,6 +1,7 @@
 package onboarding
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/egoist/mygo"
@@ -139,21 +140,29 @@ func View(st *State, act Actions) {
 							})
 						}, func() {
 							ui.Spacer()
-							ui.Show(func() bool { return !st.Status.Get().OK }, func() {
-								theme.PrimaryButton(locales.OnboardingInstallMissing()).Key("setup-install").Style(s.Padding(6, 16)).OnClick(func() {
-									if act.Port != nil {
-										mirror := "official"
-										if st.MirrorIdx.Peek() == 1 {
-											mirror = "cn"
-										}
-										go func() {
-											next := act.Port.Install(nil, mirror)
-											if act.UpdateStatus != nil {
-												act.UpdateStatus(next)
-											}
-										}()
+							install := func() {
+								if act.Port == nil {
+									return
+								}
+								mirror := "official"
+								if st.MirrorIdx.Peek() == 1 {
+									mirror = "cn"
+								}
+								go func() {
+									next := act.Port.Install(nil, mirror)
+									if act.UpdateStatus != nil {
+										act.UpdateStatus(next)
 									}
-								})
+								}()
+							}
+							ui.Show(func() bool {
+								rt := st.Status.Get()
+								return rt.OK && slices.ContainsFunc(rt.Checks, func(c RuntimeCheck) bool { return !c.OK })
+							}, func() {
+								theme.SecondaryButton(locales.OnboardingInstallMissing()).Key("setup-install-optional").Style(s.Padding(6, 16)).OnClick(install)
+							})
+							ui.Show(func() bool { return !st.Status.Get().OK }, func() {
+								theme.PrimaryButton(locales.OnboardingInstallMissing()).Key("setup-install").Style(s.Padding(6, 16)).OnClick(install)
 							})
 							ui.Show(func() bool { return st.Status.Get().OK }, func() {
 								theme.PrimaryButton(locales.OnboardingLaunch()).Key("setup-launch").Style(s.Padding(6, 16)).OnClick(func() {

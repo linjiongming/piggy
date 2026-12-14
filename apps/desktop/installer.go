@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 
@@ -333,6 +334,15 @@ func hasCheck(report PreflightReport, id string) bool {
 	return false
 }
 
+func checkFailed(report PreflightReport, id string) bool {
+	for _, c := range report.Checks {
+		if c.ID == id {
+			return !c.OK
+		}
+	}
+	return false
+}
+
 func (r *RuntimeInstaller) runInstallSequence(ctx context.Context, targets []string, mirror string) {
 	defer func() {
 		r.mu.Lock()
@@ -345,7 +355,8 @@ func (r *RuntimeInstaller) runInstallSequence(ctx context.Context, targets []str
 		r.emitState(snap)
 	}()
 
-	for idx, target := range targets {
+	for idx := 0; idx < len(targets); idx++ {
+		target := targets[idx]
 		if ctx.Err() != nil {
 			r.setError(locales.InstallCancelled())
 			return
@@ -373,8 +384,11 @@ func (r *RuntimeInstaller) runInstallSequence(ctx context.Context, targets []str
 			return
 		}
 		r.setStep(target, 100)
-		if idx < len(targets)-1 {
-			r.Check()
+		shellPending := slices.Contains(targets, "shell")
+		if idx < len(targets)-1 || !shellPending {
+			if snap := r.Check(); !shellPending && checkFailed(snap.Report, "shell") {
+				targets = append(targets, "shell")
+			}
 		}
 	}
 
