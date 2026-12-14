@@ -14,24 +14,31 @@ import (
 
 func viewProviderDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, prov gateway.ProviderItem) {
 	pui := st.ProvidersUI
-	viewProviderHeader(ts, st, prov)
-	viewProviderConnection(ts, st, hub, act, prov)
-	ui.Dynamic(func() {
-		pui.LoginRev.Get()
-		if pui.Login.Phase != "idle" && pui.Login.ProviderID == prov.ID {
-			viewProviderLoginPanel(ts, st, hub, act, pui.Login)
+	ui.Column().Key("provider-detail:"+prov.ID).Style(
+		s.Width(s.Fill),
+		s.Height(s.Fill),
+		s.Padding(18, 24, 20, 2),
+		s.Gap(16),
+	).Children(func() {
+		viewProviderHeader(ts, st, prov)
+		viewProviderConnection(ts, st, hub, act, prov)
+		ui.Dynamic(func() {
+			pui.LoginRev.Get()
+			if pui.Login.Phase != "idle" && pui.Login.ProviderID == prov.ID {
+				viewProviderLoginPanel(ts, st, hub, act, pui.Login)
+			}
+		})
+		if prov.Status.Configured {
+			viewProviderModelsSection(ts, st, hub, prov)
+		} else if len(prov.Models) > 0 {
+			viewProviderModelsPreview(ts, prov)
 		}
 	})
-	if prov.Status.Configured {
-		viewProviderModelsSection(ts, st, hub, prov)
-	} else if len(prov.Models) > 0 {
-		viewProviderModelsPreview(ts, prov)
-	}
 }
 
 func viewProviderHeader(ts *theme.ThemeState, st *State, prov gateway.ProviderItem) {
 	pui := st.ProvidersUI
-	ui.Row().Key("phead:"+prov.ID).Style(s.Width(s.Fill), s.Gap(12), s.Align(s.Center)).Children(func() {
+	ui.Row().Key("phead:"+prov.ID).Style(s.Width(s.Fill), s.Gap(12), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 		ui.Box().Style(
 			s.Width(38),
 			s.Height(38),
@@ -138,7 +145,7 @@ func viewProviderActions(st *State, hub *session.Hub, prov gateway.ProviderItem)
 
 func viewProviderConnection(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, prov gateway.ProviderItem) {
 	pui := st.ProvidersUI
-	ui.Column().Style(s.Width(s.Fill), s.Gap(10)).Children(func() {
+	ui.Column().Style(s.Width(s.Fill), s.Gap(10), s.NoShrink(true)).Children(func() {
 		ui.Text(locales.ProviderConnection()).Style(s.FontSize(12.5), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
 		ui.Dynamic(func() {
 			pui.LoginRev.Get()
@@ -329,6 +336,7 @@ func viewProviderLoginPanel(ts *theme.ThemeState, st *State, hub *session.Hub, a
 		s.Background(theme.SurfaceCard),
 		s.BorderWidth(1),
 		s.BorderColor(s.Palette.Border),
+		s.NoShrink(true),
 	).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
 			theme.StaticIcon(statusIcon, 15, statusCol)

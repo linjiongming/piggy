@@ -14,16 +14,13 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
-const (
-	modelSearchThreshold  = 4
-	modelVirtualThreshold = 60
-)
+const modelSearchThreshold = 4
 
 func viewProviderModelsSection(ts *theme.ThemeState, st *State, hub *session.Hub, prov gateway.ProviderItem) {
 	pui := st.ProvidersUI
 	enabledCount := countEnabledModels(prov.Models)
-	ui.Column().Style(s.Width(s.Fill), s.Gap(10)).Children(func() {
-		ui.Row().Style(s.Width(s.Fill), s.MinHeight(30), s.Gap(10), s.Align(s.Center)).Children(func() {
+	ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Gap(10)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.MinHeight(30), s.Gap(10), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 			ui.Text(locales.ProviderModelList()).Style(s.FontSize(12.5), s.FontWeight(500), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
 			if len(prov.Models) > 0 {
 				ui.Dynamic(func() {
@@ -65,6 +62,8 @@ func viewProviderModelsSection(ts *theme.ThemeState, st *State, hub *session.Hub
 			visible := filterAndSortProviderModels(prov.ID, prov.Models, filter, q, st.DefaultModel, prefs)
 			ui.Column().Style(
 				s.Width(s.Fill),
+				s.Grow(1),
+				s.MinHeight(0),
 				s.Radius(10),
 				s.Background(theme.SurfaceCard),
 				s.BorderWidth(1),
@@ -79,23 +78,12 @@ func viewProviderModelsSection(ts *theme.ThemeState, st *State, hub *session.Hub
 					ui.Text(locales.ModelNoMatch()).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted), s.Padding(16))
 					return
 				}
-				if len(visible) > modelVirtualThreshold {
-					ui.Box().Style(s.Width(s.Fill), s.Height(460)).Children(func() {
-						ui.List(visible, func(m gateway.ProviderModelItem) string { return prov.ID + ":" + m.ID }, func(m gateway.ProviderModelItem, r ui.ListRow) {
-							ui.Show(func() bool { return r.Index() > 0 }, func() {
-								ui.Box().Style(s.Width(s.Fill), s.Padding(0, 14)).Children(func() { ui.Divider() })
-							})
-							viewProviderModelRow(ts, st, hub, prov, m)
-						}).Style(s.Width(s.Fill), s.Height(s.Fill))
-					})
-					return
-				}
-				for i, item := range visible {
-					if i > 0 {
+				ui.List(visible, func(m gateway.ProviderModelItem) string { return prov.ID + ":" + m.ID }, func(m gateway.ProviderModelItem, r ui.ListRow) {
+					ui.Show(func() bool { return r.Index() > 0 }, func() {
 						ui.Box().Style(s.Width(s.Fill), s.Padding(0, 14)).Children(func() { ui.Divider() })
-					}
-					viewProviderModelRow(ts, st, hub, prov, item)
-				}
+					})
+					viewProviderModelRow(ts, st, hub, prov, m)
+				}).Style(s.Width(s.Fill), s.Height(s.Fill))
 			})
 		})
 	})
@@ -103,37 +91,43 @@ func viewProviderModelsSection(ts *theme.ThemeState, st *State, hub *session.Hub
 
 func viewProviderModelsPreview(ts *theme.ThemeState, prov gateway.ProviderItem) {
 	limit := min(len(prov.Models), 12)
-	ui.Column().Style(s.Width(s.Fill), s.Gap(10)).Children(func() {
-		ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
+	ui.Column().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Gap(10)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center), s.NoShrink(true)).Children(func() {
 			ui.Text(locales.ProviderPreviewModels()).Style(s.FontSize(13), s.FontWeight(500), s.TextColor(s.Palette.TextMuted))
 			ui.Text(locales.ProviderModelCount(len(prov.Models))).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 		})
 		ui.Column().Style(
 			s.Width(s.Fill),
+			s.Grow(1),
+			s.MinHeight(0),
 			s.Radius(10),
 			s.Background(theme.SurfaceCard),
 			s.BorderWidth(1),
 			s.BorderColor(s.Palette.Border),
 			s.Overflow(s.Clip),
 		).Children(func() {
-			ui.Box().Style(s.Width(s.Fill), s.Padding(9, 14), s.Background(s.Palette.Surface)).Children(func() {
-				ui.Text(locales.ProviderPreviewModelsHint()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
-			})
-			for i := 0; i < limit; i++ {
-				m := prov.Models[i]
-				ui.Divider()
-				title := m.Name
-				if title == "" {
-					title = m.ID
-				}
-				ui.Row().Style(s.Width(s.Fill), s.Padding(8, 14), s.Gap(10), s.Align(s.Center)).Children(func() {
-					theme.ModelLogo(prov.ID, m.ID, 15)
-					ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
-						ui.Text(title).Style(s.FontSize(12.5), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
-						viewModelMetaChips(ts, m, title)
+			ui.ScrollView().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+				ui.Column().Style(s.Width(s.Fill)).Children(func() {
+					ui.Box().Style(s.Width(s.Fill), s.Padding(9, 14), s.Background(s.Palette.Surface)).Children(func() {
+						ui.Text(locales.ProviderPreviewModelsHint()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 					})
+					for i := 0; i < limit; i++ {
+						m := prov.Models[i]
+						ui.Divider()
+						title := m.Name
+						if title == "" {
+							title = m.ID
+						}
+						ui.Row().Style(s.Width(s.Fill), s.Padding(8, 14), s.Gap(10), s.Align(s.Center)).Children(func() {
+							theme.ModelLogo(prov.ID, m.ID, 15)
+							ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
+								ui.Text(title).Style(s.FontSize(12.5), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
+								viewModelMetaChips(ts, m, title)
+							})
+						})
+					}
 				})
-			}
+			})
 		})
 	})
 }

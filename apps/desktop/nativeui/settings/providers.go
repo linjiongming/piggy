@@ -16,39 +16,45 @@ func viewProviders(ts *theme.ThemeState, st *State, hub *session.Hub, act Action
 	pui := st.ProvidersUI
 	ui.Row().Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill), s.Gap(14), s.Align(s.Stretch)).Children(func() {
 		viewProviderRail(st, hub)
-		ui.ScrollView().Key("provider-inspector-scroll").Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill)).Children(func() {
-			ui.Column().Style(s.Width(s.Fill), s.Padding(18, 24, 40, 2), s.Gap(16)).Children(func() {
-				ui.Dynamic(func() {
-					st.DataRev.Get()
-					creating := pui.Creating.Get()
-					editID := pui.EditingID.Get()
-					selID := pui.SelectedID.Get()
-					if creating {
-						if pui.CustomDraft == nil || pui.CustomDraft.EditID != "" {
-							pui.CustomDraft = newCustomDraft(nil)
-						}
-						viewCustomProviderForm(st, hub)
-						return
+		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill)).Children(func() {
+			ui.Dynamic(func() {
+				st.DataRev.Get()
+				creating := pui.Creating.Get()
+				editID := pui.EditingID.Get()
+				selID := pui.SelectedID.Get()
+				if creating {
+					if pui.CustomDraft == nil || pui.CustomDraft.EditID != "" {
+						pui.CustomDraft = newCustomDraft(nil)
 					}
-					sel := findProviderByID(st.Providers, selID)
-					if sel == nil && len(st.Providers) > 0 {
-						sel = &st.Providers[0]
-					}
-					if sel == nil {
+					viewProviderScroll(func() { viewCustomProviderForm(st, hub) })
+					return
+				}
+				sel := findProviderByID(st.Providers, selID)
+				if sel == nil && len(st.Providers) > 0 {
+					sel = &st.Providers[0]
+				}
+				if sel == nil {
+					viewProviderScroll(func() {
 						ui.Text(locales.ProvidersEmpty()).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted), s.Padding(16))
-						return
+					})
+					return
+				}
+				if sel.Kind == "custom" && editID == sel.ID {
+					if pui.CustomDraft == nil || pui.CustomDraft.EditID != sel.ID {
+						pui.CustomDraft = newCustomDraft(sel)
 					}
-					if sel.Kind == "custom" && editID == sel.ID {
-						if pui.CustomDraft == nil || pui.CustomDraft.EditID != sel.ID {
-							pui.CustomDraft = newCustomDraft(sel)
-						}
-						viewCustomProviderForm(st, hub)
-						return
-					}
-					viewProviderDetail(ts, st, hub, act, *sel)
-				})
+					viewProviderScroll(func() { viewCustomProviderForm(st, hub) })
+					return
+				}
+				viewProviderDetail(ts, st, hub, act, *sel)
 			})
 		})
+	})
+}
+
+func viewProviderScroll(children func()) {
+	ui.ScrollView().Key("provider-inspector-scroll").Style(s.Grow(1), s.MinWidth(0), s.Height(s.Fill)).Children(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Padding(18, 24, 40, 2), s.Gap(16)).Children(children)
 	})
 }
 
