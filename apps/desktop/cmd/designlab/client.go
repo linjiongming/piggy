@@ -320,7 +320,7 @@ func (c *labClient) GitCommits(context.Context, string, int) (*gateway.GitCommit
 		Total: 2,
 		Refs:  []string{"origin/main", "HEAD", "main"},
 		Commits: []gateway.GitCommit{
-			{Hash: "7c8eea95", ShortHash: "7c8eea9", Subject: "feat(desktop): workspace drawer", Author: "piggy", TimestampMs: now - 4*60*1000},
+			{Hash: "7c8eea95", ShortHash: "7c8eea9", Subject: "feat(desktop): workspace drawer", Body: "左栏改为文件树与提交抽屉并排，提交行悬停显示完整说明。\n\nCo-Authored-By: piggy <piggy@example.com>", Author: "piggy", TimestampMs: now - 4*60*1000},
 			{Hash: "362c1344", ShortHash: "362c134", Subject: "docs: DESIGN polish", Author: "piggy", TimestampMs: now - 25*60*1000},
 		},
 	}, nil

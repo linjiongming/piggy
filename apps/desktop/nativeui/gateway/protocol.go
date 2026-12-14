@@ -479,6 +479,7 @@ type GitCommit struct {
 	Hash        string `json:"hash"`
 	ShortHash   string `json:"shortHash"`
 	Subject     string `json:"subject"`
+	Body        string `json:"body"`
 	Author      string `json:"author"`
 	TimestampMs int64  `json:"timestampMs"`
 }

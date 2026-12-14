@@ -103,6 +103,7 @@ export interface GitCommit {
   hash: string
   shortHash: string
   subject: string
+  body: string
   author: string
   timestampMs: number
 }

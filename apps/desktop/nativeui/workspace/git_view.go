@@ -65,7 +65,7 @@ func viewGitLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 						st.FocusAndExpandGitFile(hub, node.Path)
 					}, func() {
 						ui.Text(node.Name).Style(
-							style.FontSize(func() float32 { return ts.FontPx(12) }),
+							style.FontSize(func() float32 { return ts.FontPx(13) }),
 							style.TextColor(style.Palette.Text),
 							style.MaxLines(1),
 							style.Grow(1),
@@ -184,7 +184,7 @@ func viewCommitsDrawer(ts *theme.ThemeState, st *State, hub *session.Hub, railH 
 					func(c gateway.GitCommit) string { return c.Hash },
 					func(c gateway.GitCommit, _ ui.ListRow) {
 						commit := c
-						ui.Column().Key("c:"+commit.Hash).Style(
+						row := ui.Column().Key("c:"+commit.Hash).Style(
 							style.Width(style.Fill),
 							style.Padding(5, 8),
 							style.Radius(6),
@@ -199,7 +199,9 @@ func viewCommitsDrawer(ts *theme.ThemeState, st *State, hub *session.Hub, railH 
 							}),
 						).OnClick(func() {
 							st.SelectGitCommit(hub, commit.Hash)
-						}).Children(func() {
+						})
+						ui.TooltipBase(row, commit.Subject, func(tip ui.Element) { viewCommitTip(ts, commit, tip) })
+						row.Children(func() {
 							ui.Text(commit.Subject).Style(
 								style.FontSize(func() float32 { return ts.FontPx(12.5) }),
 								style.TextColor(style.Palette.Text),
@@ -225,6 +227,44 @@ func viewCommitsDrawer(ts *theme.ThemeState, st *State, hub *session.Hub, railH 
 			})
 		})
 	})
+}
+
+func viewCommitTip(ts *theme.ThemeState, commit gateway.GitCommit, tip ui.Element) {
+	tip.Style(
+		style.Width(320),
+		style.Padding(8, 10),
+		style.Gap(6),
+		style.Radius(8),
+		style.Background(theme.TooltipBg),
+		style.BorderWidth(1),
+		style.BorderColor(theme.TooltipBorder),
+		style.Shadow(style.BoxShadow{Y: 4, Blur: 12, Color: theme.TooltipShadow}),
+	)
+	ui.Text(commit.Subject).Style(
+		style.FontSize(func() float32 { return ts.FontPx(13) }),
+		style.FontWeight(style.Semibold),
+		style.TextColor(style.Palette.Text),
+	)
+	if commit.Body != "" {
+		ui.Text(commit.Body).Style(
+			style.FontSize(func() float32 { return ts.FontPx(12.5) }),
+			style.TextColor(style.Palette.Text),
+			style.MaxLines(14),
+		)
+	}
+	meta := commit.ShortHash
+	if commit.Author != "" {
+		meta += " · " + commit.Author
+	}
+	if commit.TimestampMs > 0 {
+		meta += " · " + time.UnixMilli(commit.TimestampMs).Format("2006-01-02 15:04")
+	}
+	ui.Text(meta).Style(
+		style.Font(ts.MonoFont),
+		style.FontSize(11.5),
+		style.TextColor(style.Palette.TextMuted),
+		style.MaxLines(1),
+	)
 }
 
 func viewCommitsResizeHandle(st *State, railH func() float32) {

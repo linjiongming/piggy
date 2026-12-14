@@ -211,9 +211,10 @@ export async function readGitCommits(
   const safeLimit = Math.max(1, Math.min(200, Math.floor(limit || 60)))
   const [countRaw, logRaw, refsRaw, remoteHeadRaw] = await Promise.all([
     git(["rev-list", "--count", "HEAD"], cwd).catch(() => "0"),
-    git(["log", "-n", String(safeLimit), "--format=%H%x1f%h%x1f%s%x1f%an%x1f%ct%x1e"], cwd).catch(
-      () => "",
-    ),
+    git(
+      ["log", "-n", String(safeLimit), "--format=%H%x1f%h%x1f%s%x1f%an%x1f%ct%x1f%b%x1e"],
+      cwd,
+    ).catch(() => ""),
     git(
       [
         "for-each-ref",
@@ -231,7 +232,7 @@ export async function readGitCommits(
   for (const record of logRaw.split("\x1e")) {
     const trimmed = record.trim()
     if (!trimmed) continue
-    const [hash = "", shortHash = "", subject = "", author = "", tsRaw = "0"] =
+    const [hash = "", shortHash = "", subject = "", author = "", tsRaw = "0", body = ""] =
       trimmed.split("\x1f")
     if (!hash) continue
     const ts = Number(tsRaw)
@@ -239,6 +240,7 @@ export async function readGitCommits(
       hash,
       shortHash: shortHash || hash.slice(0, 7),
       subject,
+      body: body.trim(),
       author,
       timestampMs: Number.isFinite(ts) ? ts * 1000 : 0,
     })

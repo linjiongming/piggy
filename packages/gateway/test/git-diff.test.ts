@@ -104,12 +104,14 @@ describe("readGitDiff", () => {
 
 describe("readGitCommits & readGitFileDiff", () => {
   it("返回提交历史、总数与候选比较引用", async () => {
-    await commit("b.txt", "hello\n", "second commit")
+    await commit("b.txt", "hello\n", "second commit\n\nwhy it changed\nmore detail")
     const result = await readGitCommits(dir, 10)
 
     expect(result.total).toBe(2)
     expect(result.commits).toHaveLength(2)
     expect(result.commits[0]?.subject).toBe("second commit")
+    expect(result.commits[0]?.body).toBe("why it changed\nmore detail")
+    expect(result.commits[1]?.body).toBe("")
     expect(result.refs).toContain("HEAD")
     expect(result.refs).toContain("main")
   })

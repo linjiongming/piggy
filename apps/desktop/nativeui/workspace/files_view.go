@@ -83,7 +83,7 @@ func viewFilesLeftRail(ts *theme.ThemeState, st *State, hub *session.Hub) {
 								st.OpenFile(hub, node.Path, 0)
 							}, func() {
 								ui.Text(node.Name).Style(
-									style.FontSize(func() float32 { return ts.FontPx(12) }),
+									style.FontSize(func() float32 { return ts.FontPx(13) }),
 									style.TextColor(style.Palette.Text),
 									style.MaxLines(1),
 									style.Grow(1),
@@ -145,12 +145,22 @@ func viewTreeRow(ts *theme.ThemeState, hub *session.Hub, anim *treeAnim, p strin
 		ui.Row().Style(append([]style.Attr{
 			style.Width(style.Fill),
 			style.Height(style.Fill),
-			style.Gap(func() float32 { return ts.FontPx(5) }),
+			style.Gap(func() float32 { return ts.FontPx(6) }),
 			style.Align(style.Center),
 		}, attrs...)...).Children(func() {
 			ui.DynamicOn(ts.UISize.Get, func(size float32) {
 				arrow := theme.ScalePx(size, 12)
-				ui.Box().Style(style.Width(theme.ScalePx(size, 1)+float32(r.Depth())*theme.ScalePx(size, 16)), style.NoShrink(true))
+				ui.Box().Style(style.Width(theme.ScalePx(size, 4)), style.NoShrink(true))
+				for range r.Depth() {
+					ui.Box().Style(
+						style.Width(theme.ScalePx(size, treeIndentPx)),
+						style.Height(style.Fill),
+						style.Padding(0, 0, 0, arrow/2),
+						style.NoShrink(true),
+					).Children(func() {
+						ui.Box().Style(style.Width(1), style.Height(style.Fill), style.Background(theme.TreeGuide))
+					})
+				}
 				if isDir {
 					theme.StaticIcon("chevron-right", arrow, style.Palette.TextMuted).Style(
 						ui.Animate(treeChevronTx),
@@ -172,7 +182,7 @@ func viewTreeRow(ts *theme.ThemeState, hub *session.Hub, anim *treeAnim, p strin
 	}
 	ui.Row().Style(
 		style.Width(style.Fill),
-		style.Height(func() style.Length { return style.Px(ts.FontPx(24)) }),
+		style.Height(func() style.Length { return style.Px(ts.FontPx(26)) }),
 		style.Cursor(style.CursorPointer),
 	).OnClick(func() {
 		if isDir && !r.Expanded() {
@@ -192,8 +202,11 @@ func viewTreeRow(ts *theme.ThemeState, hub *session.Hub, anim *treeAnim, p strin
 	})
 }
 
+const treeIndentPx = 14
+
 func styleTree[T any](tree *ui.TreeElement[T, string], chosen *ui.Signal[string]) {
 	tree.Prefix(func(ui.TreeRow) {})
+	tree.RowStyle(style.Of(style.Radius(6), style.Hover(style.Background(theme.HoverBg))))
 	tree.Select(chosen)
 	tree.SelectionColor(theme.SelectedBg)
 	tree.Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(4))
