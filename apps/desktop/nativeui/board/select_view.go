@@ -11,6 +11,62 @@ import (
 	"github.com/minuque/piggy/apps/desktop/nativeui/theme"
 )
 
+func viewRadioIndicator(picked func() bool) {
+	ui.Row().Style(
+		s.Width(16),
+		s.Height(16),
+		s.Radius(8),
+		s.NoShrink(true),
+		s.Justify(s.Center),
+		s.Align(s.Center),
+		s.BorderWidth(1.5),
+		s.BorderColor(func() s.Color {
+			if picked() {
+				return s.Palette.Accent
+			}
+			return s.Palette.TextMuted.Alpha(0.6)
+		}),
+		s.Background(func() s.Color {
+			if picked() {
+				return s.Palette.Accent
+			}
+			return s.Transparent
+		}),
+	).Children(func() {
+		ui.Show(picked, func() {
+			ui.Box().Style(s.Width(6), s.Height(6), s.Radius(3), s.Background(s.Palette.AccentText))
+		})
+	})
+}
+
+func viewCheckIndicator(picked func() bool) {
+	ui.Row().Style(
+		s.Width(16),
+		s.Height(16),
+		s.Radius(4),
+		s.NoShrink(true),
+		s.Justify(s.Center),
+		s.Align(s.Center),
+		s.BorderWidth(1.5),
+		s.BorderColor(func() s.Color {
+			if picked() {
+				return s.Palette.Accent
+			}
+			return s.Palette.TextMuted.Alpha(0.6)
+		}),
+		s.Background(func() s.Color {
+			if picked() {
+				return s.Palette.Accent
+			}
+			return s.Transparent
+		}),
+	).Children(func() {
+		ui.Show(picked, func() {
+			theme.StaticIcon("check", 11, s.Palette.AccentText)
+		})
+	})
+}
+
 func viewSelect(st *State, b *session.Board, q session.BoardQuestion, submit, cancel func()) {
 	ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
 		ui.Text(q.Question).Style(s.FontWeight(600), s.FontSize(14.5), s.Grow(1), s.MinWidth(0))
@@ -42,31 +98,7 @@ func viewSelect(st *State, b *session.Board, q session.BoardQuestion, submit, ca
 				}),
 			)
 			row.Children(func() {
-				ui.Row().Style(
-					s.Width(16),
-					s.Height(16),
-					s.Radius(8),
-					s.NoShrink(true),
-					s.Justify(s.Center),
-					s.Align(s.Center),
-					s.BorderWidth(1.5),
-					s.BorderColor(func() s.Color {
-						if picked() {
-							return s.Palette.Accent
-						}
-						return s.Palette.TextMuted.Alpha(0.6)
-					}),
-					s.Background(func() s.Color {
-						if picked() {
-							return s.Palette.Accent
-						}
-						return s.Transparent
-					}),
-				).Children(func() {
-					ui.Show(picked, func() {
-						ui.Box().Style(s.Width(6), s.Height(6), s.Radius(3), s.Background(s.Palette.AccentText))
-					})
-				})
+				viewRadioIndicator(picked)
 				ui.Text(opt.Label).Style(
 					s.FontSize(13.5),
 					s.FontWeight(func() s.Weight {

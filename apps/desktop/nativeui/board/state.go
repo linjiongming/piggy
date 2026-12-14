@@ -29,6 +29,7 @@ type State struct {
 	Outdated       *ui.Signal[Outdated]
 	dismissed      map[string]string
 	hasUnfinished  *ui.Signal[bool]
+	hasAttachments *ui.Signal[bool]
 }
 
 func NewState() *State {
@@ -45,6 +46,7 @@ func NewState() *State {
 		Outdated:       ui.NewSignal(Outdated{}),
 		dismissed:      make(map[string]string),
 		hasUnfinished:  ui.NewSignal(false),
+		hasAttachments: ui.NewSignal(false),
 	}
 }
 
@@ -70,6 +72,7 @@ func (s *State) SyncHub(hub *session.Hub) {
 		}
 	}
 	s.hasUnfinished.Set(hub.ActiveExternalTurn() && hub.ActiveSessionID != "")
+	s.hasAttachments.Set(len(hub.Attachments) > 0 || len(hub.Pasted) > 0)
 	s.Outdated.Set(Outdated{
 		Show: hub.ExtensionsOutdated && hub.ActiveSessionID != "",
 		Busy: hub.CurrentPhase() != "idle",
@@ -137,7 +140,7 @@ func (s *State) RespondExtDialog(hub *session.Hub, d *session.PendingExtensionDi
 
 func (s *State) SubmitAskBoard(hub *session.Hub, b *session.Board) {
 	answers := s.AnswersFor(b)
-	if !session.AllAnswered(answers) {
+	if !session.AllAnswered(answers) && !s.hasAttachments.Peek() {
 		return
 	}
 	s.Done[b.ID] = true
@@ -157,11 +160,12 @@ func (s *State) DismissAskBoard(hub *session.Hub, id string) {
 }
 
 type Answer struct {
-	Key         string
-	Text        string
-	Placeholder string
-	Editable    bool
-	Next        bool
+	Key              string
+	Text             string
+	Placeholder      string
+	Editable         bool
+	AllowAttachments bool
+	Next             bool
 }
 
 func (s *State) Answer() Answer {
@@ -175,7 +179,12 @@ func (s *State) Answer() Answer {
 		step = 0
 	}
 	q := b.Questions[step]
-	a := Answer{Key: fmt.Sprintf("%s:%d", b.ID, step), Text: s.Custom.Peek(), Editable: q.Reply != "none"}
+	a := Answer{
+		Key:              fmt.Sprintf("%s:%d", b.ID, step),
+		Text:             s.Custom.Peek(),
+		Editable:         q.Reply != "none",
+		AllowAttachments: b.Source == "ask" && q.Reply != "none",
+	}
 	switch {
 	case !a.Editable:
 		a.Placeholder = locales.ComposerPlaceholderBoard()
@@ -217,7 +226,7 @@ func (s *State) CanSubmit() bool {
 	if b.Source == "extension" {
 		return snap.Ext != nil && strings.TrimSpace(s.Custom.Get()) != ""
 	}
-	return session.AllAnswered(s.AnswersFor(b)) || s.Answer().Next
+	return session.AllAnswered(s.AnswersFor(b)) || s.Answer().Next || s.hasAttachments.Get()
 }
 
 func (s *State) SetCustom(txt string) {
@@ -256,8 +265,13 @@ func (s *State) Submit(hub *session.Hub) {
 		s.SubmitAskBoard(hub, b)
 		return
 	}
-	if next := session.NextUnanswered(answers, s.Step[b.ID]); next >= 0 {
+	step := s.Step[b.ID]
+	if next := session.NextUnanswered(answers, step); next >= 0 && next != step {
 		s.SetStep(b, next)
+		return
+	}
+	if s.hasAttachments.Peek() {
+		s.SubmitAskBoard(hub, b)
 	}
 }
 

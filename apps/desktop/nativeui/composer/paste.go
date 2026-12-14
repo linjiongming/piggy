@@ -19,7 +19,7 @@ func pasteMarkdown(clip ui.Clipboard, ts *theme.ThemeState, st *State, hub *sess
 	if text == "" {
 		return handlePaste(hub, "")
 	}
-	if !parse || st.Answering() {
+	if !parse || (st.Answering() && !st.AnswerSig.Peek().AllowAttachments) {
 		return false
 	}
 	text = strings.ReplaceAll(text, "\r\n", "\n")

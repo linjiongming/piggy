@@ -3,6 +3,7 @@ package board
 import (
 	"fmt"
 	"slices"
+	"strconv"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -133,6 +134,20 @@ func viewActiveBoard(ts *theme.ThemeState, st *State, hub *session.Hub, b *sessi
 				}
 			})
 		}
+	} else if b.Source == "ask" {
+		for i := range 9 {
+			idx := i
+			ui.Shortcut(0, ui.Key1+ui.Key(idx), func() {
+				if c.FocusTakesText() {
+					return
+				}
+				step := st.Step[b.ID]
+				if step >= 0 && step < len(b.Questions) && idx < len(b.Questions[step].Options) {
+					st.FocusIdx.Set(idx)
+					pickOption(step, idx)
+				}
+			})
+		}
 	}
 
 	ui.DynamicOn(curStep, func(step int) {
@@ -235,40 +250,28 @@ func viewActiveBoard(ts *theme.ThemeState, st *State, hub *session.Hub, b *sessi
 									}),
 								)
 							row.Children(func() {
-								ui.Row().Style(
-									s.Width(22),
-									s.Height(22),
-									s.Radius(11),
-									s.NoShrink(true),
-									s.Justify(s.Center),
-									s.Align(s.Center),
-									s.Background(func() s.Color {
-										if isPicked() {
-											return s.Palette.Accent
-										}
-										return s.Palette.SurfacePressed
-									}),
-								).Children(func() {
-									ui.Text(string(rune('A'+idx%26))).Style(
-										s.FontSize(11.5),
-										s.FontWeight(700),
-										s.TextColor(func() s.Color {
+								if q.Multiple {
+									viewCheckIndicator(isPicked)
+								} else {
+									viewRadioIndicator(isPicked)
+								}
+								ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(2)).Children(func() {
+									ui.Text(option.Label).Style(
+										s.FontSize(13.5),
+										s.FontWeight(func() s.Weight {
 											if isPicked() {
-												return s.Palette.AccentText
+												return 500
 											}
-											return s.Palette.TextMuted
+											return 400
 										}),
 									)
-								})
-								ui.Column().Style(s.Grow(1), s.Gap(2)).Children(func() {
-									ui.Text(option.Label).Style(s.FontSize(13.5), s.FontWeight(500))
 									if option.Description != "" {
 										ui.Text(option.Description).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
 									}
 								})
-								ui.Show(isPicked, func() {
-									ui.Text(locales.BoardSelected()).Style(s.FontSize(11.5), s.TextColor(s.Palette.Accent), s.FontWeight(600))
-								})
+								if idx < 9 {
+									ui.Text(strconv.Itoa(idx+1)).Style(s.FontSize(11.5), s.TextColor(s.Palette.TextMuted), s.NoShrink(true))
+								}
 							})
 							row.OnClick(func() {
 								st.FocusIdx.Set(idx)

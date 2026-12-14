@@ -31,7 +31,7 @@ export const CORE_EXTENSIONS = [
   "ask",
 ].map(resolveBuiltinEntry)
 
-export const OPTIONAL_BUILTIN_EXTENSIONS = ["auto-rename"].map(resolveBuiltinEntry)
+export const OPTIONAL_BUILTIN_EXTENSIONS = ["auto-rename", "diff-audit"].map(resolveBuiltinEntry)
 
 export interface ExtensionDirs {
   agentDir: string

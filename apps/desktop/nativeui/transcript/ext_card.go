@@ -40,14 +40,16 @@ func cardNoticeIcon(tone string) string {
 }
 
 func viewPiggyCard(ts *theme.ThemeState, st *State, hub *session.Hub, slotID string, card *gateway.PiggyUICard) {
+	if card.Kind == "notice_card" {
+		viewNoticeCard(ts, st, hub, slotID, card)
+		return
+	}
 	ui.Row().Style(style.Width(style.Fill), style.Justify(style.Center)).Children(func() {
 		switch card.Kind {
 		case "kv_card":
 			viewKvCard(ts, st, hub, slotID, card)
 		case "diff_summary":
 			viewDiffSummaryCard(ts, st, hub, slotID, card)
-		case "notice_card":
-			viewNoticeCard(ts, card)
 		}
 	})
 }
@@ -198,16 +200,27 @@ func viewDiffSummaryCard(ts *theme.ThemeState, st *State, hub *session.Hub, slot
 	})
 }
 
-func viewNoticeCard(ts *theme.ThemeState, card *gateway.PiggyUICard) {
-	fg, bg, border := cardToneColors(card.Tone)
-	if card.Tone == "" || card.Tone == "default" {
-		fg = style.Palette.TextMuted
+func viewNoticeCard(ts *theme.ThemeState, st *State, hub *session.Hub, slotID string, card *gateway.PiggyUICard) {
+	tone := style.Color{}
+	switch card.Tone {
+	case "info":
+		tone = theme.Cyan
+	case "success":
+		tone = style.Palette.Success
+	case "warning":
+		tone = theme.WarningSolid
+	case "danger":
+		tone = theme.DangerSolid
 	}
-	viewCardShell(ts, bg, border, func() {
-		ui.Row().Style(style.Width(style.Fill), style.Gap(7), style.Align(style.Center)).Children(func() {
-			theme.StaticIcon(cardNoticeIcon(card.Tone), 14, fg)
-			ui.Text(card.Title).Style(style.FontSize(13.5), style.FontWeight(600), style.Grow(1), style.MinWidth(0))
-		})
-		ui.Text(card.Body).Style(style.FontSize(13), style.TextColor(style.Palette.Text))
-	})
+	n := notice{
+		key:    "card-notice:" + slotID,
+		icon:   cardNoticeIcon(card.Tone),
+		tone:   tone,
+		title:  card.Title,
+		detail: session.FirstLine(card.Body),
+	}
+	if card.Body != "" {
+		n.panel = func() { viewNoticeText(ts, "copycard:"+slotID, card.Body) }
+	}
+	viewNoticeSlot(ts, func() { viewNotice(ts, st, hub, n) })
 }

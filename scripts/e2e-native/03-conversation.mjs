@@ -167,8 +167,8 @@ export async function runConversationScenario(binPath) {
         await app.waitForText("第一轮真实流式完成", 15_000)
         await app.waitForText("优先强化哪一层测试？", 15_000)
 
+        await app.waitForKey("add-attachment")
         await app.clickText("真实端到端")
-        await app.waitForText("已选")
         await app.pressKey("submit-answer")
         await app.waitForText("已收到选择并完成端到端闭环。", 15_000)
         await app.waitForText("已回答")

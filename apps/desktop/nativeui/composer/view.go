@@ -98,7 +98,8 @@ func viewMultilineCard(ts *theme.ThemeState, st *State, hub *session.Hub, act Ac
 	card.Children(func() {
 		ui.Column().Style(s.Width(s.Fill), s.Padding(0, 6), s.Gap(8)).Children(func() {
 			ui.Show(func() bool {
-				return st.AnswerSig.Get().Key == "" && (len(st.AttachmentsSig.Get()) > 0 || len(st.PastedSig.Get()) > 0)
+				a := st.AnswerSig.Get()
+				return (a.Key == "" || a.AllowAttachments) && (len(st.AttachmentsSig.Get()) > 0 || len(st.PastedSig.Get()) > 0)
 			}, func() {
 				ui.Row().Style(s.Gap(6), s.Align(s.Center), s.Wrap(true)).Children(func() {
 					ui.Dynamic(func() {
@@ -385,7 +386,10 @@ func viewAttachButton(st *State, act Actions) {
 	if !act.HasPickFiles || act.PickFiles == nil {
 		return
 	}
-	ui.Show(func() bool { return !st.DisabledSig.Get() && st.AnswerSig.Get().Key == "" }, func() {
+	ui.Show(func() bool {
+		a := st.AnswerSig.Get()
+		return !st.DisabledSig.Get() && (a.Key == "" || a.AllowAttachments)
+	}, func() {
 		btn := ui.ButtonBase().Key("add-attachment").Label(locales.ComposerAddAttachment()).Tooltip(locales.ComposerAddAttachment()).
 			Style(
 				s.Width(34),

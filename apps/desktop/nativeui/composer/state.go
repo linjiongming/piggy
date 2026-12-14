@@ -33,10 +33,11 @@ type MenuItem struct {
 }
 
 type Answer struct {
-	Key         string
-	Text        string
-	Placeholder string
-	Editable    bool
+	Key              string
+	Text             string
+	Placeholder      string
+	Editable         bool
+	AllowAttachments bool
 }
 
 type AnswerPort struct {
@@ -306,8 +307,9 @@ func (st *State) applyAnswer(ts *theme.ThemeState, hub *session.Hub, next, prev 
 }
 
 func shouldUseMultiline(ts *theme.ThemeState, st *State, hub *session.Hub) bool {
-	answering := st.Answering()
-	if !answering && (len(hub.Attachments) > 0 || len(hub.Pasted) > 0) {
+	ans := st.AnswerSig.Peek()
+	allowAttach := ans.Key == "" || ans.AllowAttachments
+	if allowAttach && (len(hub.Attachments) > 0 || len(hub.Pasted) > 0) {
 		return true
 	}
 	draft := st.PlainDraft()

@@ -6,7 +6,13 @@ func (w *Workbench) boardAnswers() composer.AnswerPort {
 	return composer.AnswerPort{
 		Current: func() composer.Answer {
 			a := w.board.Answer()
-			return composer.Answer{Key: a.Key, Text: a.Text, Placeholder: a.Placeholder, Editable: a.Editable}
+			return composer.Answer{
+				Key:              a.Key,
+				Text:             a.Text,
+				Placeholder:      a.Placeholder,
+				Editable:         a.Editable,
+				AllowAttachments: a.AllowAttachments,
+			}
 		},
 		SubmitLabel: w.board.SubmitLabel,
 		CanSubmit:   w.board.CanSubmit,
