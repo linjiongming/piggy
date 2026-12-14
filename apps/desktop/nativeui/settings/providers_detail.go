@@ -82,12 +82,6 @@ func viewProviderHeader(ts *theme.ThemeState, st *State, prov gateway.ProviderIt
 func viewProviderActions(st *State, hub *session.Hub, prov gateway.ProviderItem) {
 	pui := st.ProvidersUI
 	ui.Row().Style(s.Gap(4), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-		if prov.Kind == "custom" {
-			theme.SecondaryButton(locales.ProviderEdit()).Key("pedithead:"+prov.ID).Style(s.Padding(3, 10), s.FontSize(12)).OnClick(func() {
-				pui.CustomDraft = newCustomDraft(&prov)
-				pui.EditingID.Set(prov.ID)
-			})
-		}
 		if prov.Status.Configured {
 			testing := pui.TestingProvider[prov.ID]
 			testLabel := locales.ProviderTest()
@@ -121,6 +115,12 @@ func viewProviderActions(st *State, hub *session.Hub, prov gateway.ProviderItem)
 		}
 		loginRunning := pui.Login.Phase == "running" && pui.Login.ProviderID == prov.ID
 		moreMenuButton("pmore:"+prov.ID, func(m *ui.Menu) {
+			if prov.Kind == "custom" {
+				theme.MenuItem(m, locales.ProviderEdit(), "pencil", func() {
+					pui.CustomDraft = newCustomDraft(&prov)
+					pui.EditingID.Set(prov.ID)
+				})
+			}
 			if canLogout {
 				theme.DangerItem(m, locales.ProviderLogout(), "log-out", func() {
 					pui.LogoutConfirm.Set(true)

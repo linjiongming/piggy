@@ -26,7 +26,7 @@ func viewExtensionDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act 
 		s.Width(s.Fill),
 		s.Grow(1),
 		s.MinHeight(0),
-		s.Padding(16, 24, 20, 24),
+		s.Padding(16, 0, 20, 24),
 		s.Gap(14),
 	).Children(func() {
 		ui.Dynamic(func() {
@@ -187,6 +187,7 @@ func viewExtBanner(icon, text string, fg, bg, border s.Color, mono bool, ts *the
 	}
 	ui.Row().Style(
 		s.Width(s.Fill),
+		s.Margin(0, 24, 0, 0),
 		s.Padding(10, 12),
 		s.Gap(10),
 		s.Align(s.Center),
@@ -204,7 +205,7 @@ func viewExtBanner(icon, text string, fg, bg, border s.Color, mono bool, ts *the
 func viewExtConfigTab(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, item gateway.ExtensionItem, detail *gateway.ExtensionDetailPayload) {
 	eui := st.ExtensionsUI
 	ui.ScrollView().Key("ext-cfg-scroll:"+item.Path).Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
-		ui.Column().Style(s.Width(s.Fill), s.Padding(4, 2, 16, 2), s.Gap(12)).Children(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Padding(4, 24, 16, 2), s.Gap(12)).Children(func() {
 			rows := make([]func(), 0, len(detail.Settings))
 			for _, field := range detail.Settings {
 				f := field
@@ -332,7 +333,7 @@ func viewExtConfigControl(ts *theme.ThemeState, st *State, hub *session.Hub, act
 
 func viewExtReadmeTab(act Actions, detail *gateway.ExtensionDetailPayload) {
 	ui.ScrollView().Key("ext-readme-scroll").Style(s.Grow(1), s.MinHeight(0), s.Width(s.Fill)).Children(func() {
-		ui.Column().Style(s.Width(s.Fill), s.Padding(8, 4, 20, 4)).Children(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Padding(8, 24, 20, 4)).Children(func() {
 			if strings.TrimSpace(detail.Readme) == "" {
 				ui.Text(locales.ExtNoReadme()).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted), s.Padding(12, 0))
 				return
@@ -360,6 +361,7 @@ func viewExtSourceTab(ts *theme.ThemeState, st *State, hub *session.Hub, act Act
 		s.Width(s.Fill),
 		s.Grow(1),
 		s.MinHeight(0),
+		s.Margin(0, 24, 0, 0),
 		s.Radius(10),
 		s.BorderWidth(1),
 		s.BorderColor(s.Palette.Border),
