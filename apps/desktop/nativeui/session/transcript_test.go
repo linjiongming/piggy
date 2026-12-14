@@ -1103,3 +1103,37 @@ func TestUnfinishedTurnSnapshotAndTakeover(t *testing.T) {
 		t.Fatalf("expected one attach with takeover=true, got %v", gotTakeover)
 	}
 }
+
+func TestAskReplyWithAttachmentFoldsIntoRecord(t *testing.T) {
+	items := []gateway.TranscriptItem{
+		{
+			ID:   "a1",
+			Role: "assistant",
+			Content: []gateway.ContentPart{{
+				Type:       "toolCall",
+				ToolCallID: "tc-ask",
+				ToolName:   "ask_user_question",
+				Input:      json.RawMessage(`{"questions":[{"header":"目的","question":"提问目的？","options":[{"label":"闲聊"}]},{"header":"形式","question":"回答形式？"}]}`),
+			}},
+		},
+		{ID: "t1", Role: "tool", ToolCallID: "tc-ask", ToolName: "ask_user_question", Status: "complete"},
+		{
+			ID:   "u1",
+			Role: "user",
+			Content: []gateway.ContentPart{{
+				Type: "text",
+				Text: "目的：闲聊\n形式：\n\n<attached_files>\n- vps.text — text/plain — 12 — /tmp/vps.text\n</attached_files>",
+			}},
+		},
+	}
+	rows := BuildTimelineRows(items, nil, nil, nil, false, false, false)
+	if len(rows) != 1 || rows[0].Role != "ask" {
+		t.Fatalf("expected the reply folded into a single ask row, got %+v", rows)
+	}
+	if len(rows[0].AskLines) != 1 || rows[0].AskLines[0].Chosen != "闲聊" {
+		t.Fatalf("unexpected ask lines: %+v", rows[0].AskLines)
+	}
+	if len(rows[0].AskFiles) != 1 || rows[0].AskFiles[0].Name != "vps.text" {
+		t.Fatalf("expected attachment on ask row, got %+v", rows[0].AskFiles)
+	}
+}

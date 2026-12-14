@@ -244,8 +244,31 @@ func toolTarget(variant string, input json.RawMessage) (string, string) {
 	return "", ""
 }
 
-func extractAskRecords(items []gateway.TranscriptItem) (map[string][]AskRecordLine, map[string]bool) {
-	records := make(map[string][]AskRecordLine)
+type AskRecordLine struct {
+	Question string
+	Chosen   string
+	Others   []string
+}
+
+type AskRecord struct {
+	Lines  []AskRecordLine
+	Files  []AttachedFile
+	Images []gateway.ContentPart
+}
+
+func (r AskRecord) row(callID string, ts int64) TimelineRow {
+	return TimelineRow{
+		ID:        "ask:" + callID,
+		Role:      "ask",
+		AskLines:  r.Lines,
+		AskFiles:  r.Files,
+		Images:    r.Images,
+		Timestamp: ts,
+	}
+}
+
+func extractAskRecords(items []gateway.TranscriptItem) (map[string]AskRecord, map[string]bool) {
+	records := make(map[string]AskRecord)
 	foldedUsers := make(map[string]bool)
 	callInputs := make(map[string]json.RawMessage)
 	for _, item := range items {
@@ -278,18 +301,33 @@ func extractAskRecords(items []gateway.TranscriptItem) (map[string][]AskRecordLi
 		if details := parseAskDetailAnswers(item.Details); len(details) > 0 {
 			answers = details
 		}
+		var rec AskRecord
+		folded := ""
 		if nextReply != nil && nextReply.Role == "user" {
-			if parsed := parseAskReplyAnswers(JoinTextParts(nextReply.Content), questions); len(parsed) > 0 {
-				foldedUsers[nextReply.ID] = true
+			var images []gateway.ContentPart
+			for _, p := range nextReply.Content {
+				if p.Type == "image" && p.Data != "" {
+					images = append(images, p)
+				}
+			}
+			reply := ParseUserMessage(JoinTextParts(nextReply.Content), len(images))
+			if parsed := parseAskReplyAnswers(strings.TrimSpace(reply.CopyText), questions); len(parsed) > 0 {
+				folded = nextReply.ID
 				if len(answers) == 0 {
 					answers = parsed
 				}
+				for _, part := range reply.Parts {
+					if part.Kind == UserPartAttachment {
+						rec.Files = append(rec.Files, AttachedFile{Name: part.Label, Path: part.Path})
+					}
+				}
+				rec.Files = append(rec.Files, reply.ExtraFiles...)
+				rec.Images = images
 			}
 		}
 		if len(answers) == 0 {
 			continue
 		}
-		lines := make([]AskRecordLine, 0, len(answers))
 		for _, ans := range answers {
 			var asked *BoardQuestion
 			if ans.QuestionIndex >= 0 && ans.QuestionIndex < len(questions) {
@@ -329,14 +367,18 @@ func extractAskRecords(items []gateway.TranscriptItem) (map[string][]AskRecordLi
 					}
 				}
 			}
-			lines = append(lines, AskRecordLine{
+			rec.Lines = append(rec.Lines, AskRecordLine{
 				Question: qText,
 				Chosen:   chosen,
 				Others:   others,
 			})
 		}
-		if len(lines) > 0 {
-			records[item.ToolCallID] = lines
+		if len(rec.Lines) == 0 && len(rec.Files) == 0 && len(rec.Images) == 0 {
+			continue
+		}
+		records[item.ToolCallID] = rec
+		if folded != "" {
+			foldedUsers[folded] = true
 		}
 	}
 	return records, foldedUsers

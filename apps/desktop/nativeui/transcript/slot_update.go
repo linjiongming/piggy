@@ -1,6 +1,8 @@
 package transcript
 
 import (
+	"slices"
+
 	"github.com/minuque/piggy/apps/desktop/nativeui/gateway"
 	"github.com/minuque/piggy/apps/desktop/nativeui/session"
 )
@@ -47,7 +49,7 @@ func (sl *RowSlot) update(r session.TimelineRow) {
 		}
 	case "ask":
 		cur := sl.Row.Peek()
-		if askRowChanged(cur.AskLines, r.AskLines) {
+		if askRowChanged(cur.AskLines, r.AskLines) || !slices.Equal(cur.AskFiles, r.AskFiles) || len(cur.Images) != len(r.Images) {
 			sl.Row.Set(r)
 		}
 	}

@@ -163,26 +163,20 @@ func viewActiveBoard(ts *theme.ThemeState, st *State, hub *session.Hub, b *sessi
 				s.Background(theme.SurfaceCard),
 				s.BorderWidth(1),
 				s.BorderColor(s.Palette.Border),
-				s.Shadow(s.BoxShadow{X: 0, Y: 4, Blur: 16, Spread: 0, Color: s.RGBA(0, 0, 0, 0.18)}),
 			).Children(func() {
 				if isSelect {
 					viewSelect(st, b, q, func() { pickOption(0, st.FocusIdx.Peek()) }, cancel)
 					return
 				}
-				ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
-					badge := q.Header
-					if badge == "" {
-						badge = locales.BoardNeedsConfirm()
-					}
-					ui.Text(badge).Style(
-						s.FontSize(11.5),
-						s.FontWeight(600),
-						s.TextColor(s.Palette.Accent),
-						s.Padding(2, 8),
-						s.Radius(6),
-						s.Background(theme.SelectedBg),
-					)
-					ui.Spacer()
+				ui.Row().Style(s.Width(s.Fill), s.Gap(12), s.Align(s.Start)).Children(func() {
+					ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(4)).Children(func() {
+						badge := q.Header
+						if badge == "" {
+							badge = locales.BoardNeedsConfirm()
+						}
+						ui.Text(badge).Style(s.FontSize(11.5), s.FontWeight(600), s.TextColor(s.Palette.Accent))
+						ui.Text(q.Question).Style(s.FontWeight(600), s.FontSize(14.5))
+					})
 					ui.Toolbar(func() {
 						if len(b.Questions) > 1 {
 							theme.IconButton("chevron-left", locales.BoardPrev()).Key("board-prev").Disabled(step == 0).OnClick(func() {
@@ -205,7 +199,6 @@ func viewActiveBoard(ts *theme.ThemeState, st *State, hub *session.Hub, b *sessi
 					}).Label(locales.BoardActions()).Style(s.Padding(0), s.NoShrink(true))
 				})
 
-				ui.Text(q.Question).Style(s.FontWeight(600), s.FontSize(14.5))
 				if q.Message != "" {
 					ui.Text(q.Message).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 				}
