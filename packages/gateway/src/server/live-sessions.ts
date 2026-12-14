@@ -409,6 +409,17 @@ export class LiveSessions {
       return
     }
 
+    if (event.type === "extension_error") {
+      const { type: _type, ...detail } = event
+      const message: ServerMessage = {
+        type: "event",
+        event: { type: "extension_error", sessionId: live.id, ...detail },
+      }
+
+      for (const connection of live.connections) connection.send(message)
+      return
+    }
+
     if (event.type === "progress") {
       const message: ServerMessage = {
         type: "event",

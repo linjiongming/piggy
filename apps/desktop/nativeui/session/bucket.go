@@ -50,7 +50,10 @@ type Bucket struct {
 	ReturnedAt       int64
 	ContextUsage     *gateway.ContextUsageEstimate
 	ExtStatus        map[string]string
-	ExtWidgets       map[string][]string
+	ExtWidgets       []gateway.ExtensionUIWidget
+	ExtTitle         string
+	ExtWorking       string
+	ExtOutdated      bool
 	ExpandedTools    map[string]bool
 	ExpandedThink    map[string]bool
 	ToolStartedAt    map[string]int64
@@ -64,7 +67,6 @@ func NewBucket(id string) *Bucket {
 		ID:              id,
 		HistoryCursor:   -1,
 		ExtStatus:       make(map[string]string),
-		ExtWidgets:      make(map[string][]string),
 		ExpandedTools:   make(map[string]bool),
 		ExpandedThink:   make(map[string]bool),
 		ToolStartedAt:   make(map[string]int64),

@@ -50,6 +50,7 @@ import { shellToolsOption } from "./shell-tools.js"
 import { WorkspaceResources } from "./workspace-resources.js"
 import type { LoadedCapabilities } from "./extension-detail.js"
 import { createResourceLoader } from "./resource-loader.js"
+import type { ExtensionDirs } from "./user-extensions.js"
 
 export type Runtime = Awaited<ReturnType<typeof ModelRuntime.create>>
 
@@ -75,6 +76,8 @@ export class PiHostService implements SessionService {
   readonly agentDir: string
   readonly mcpCli: McpCli
   readonly extensionAllowlist: ExtensionAllowlist
+  readonly piggyExtensionsDir: string
+  private extensionsConfigVersion = 1
   private readonly sessionPaths = new Map<string, string>()
   private readonly activeSessions = new Map<string, PiHostSession>()
   private readonly resources: WorkspaceResources
@@ -111,9 +114,11 @@ export class PiHostService implements SessionService {
     this.extensionAllowlist = new ExtensionAllowlist(
       piggyHomeFile("extensions.json", options.sessionDir, options.piggyHome),
     )
+    this.piggyExtensionsDir = piggyHomeFile("extensions", options.sessionDir, options.piggyHome)
     this.resources = new WorkspaceResources(
       {
         ...(options.agentDir ? { agentDir: options.agentDir } : {}),
+        piggyDir: this.piggyExtensionsDir,
         allowlist: this.extensionAllowlist,
         disabled: Boolean(options.createSession),
       },
@@ -190,6 +195,21 @@ export class PiHostService implements SessionService {
     this.resources.invalidate(workspace)
   }
 
+  get extensionDirs(): ExtensionDirs {
+    return { agentDir: this.agentDir, piggyDir: this.piggyExtensionsDir }
+  }
+
+  latestExtensionsConfigVersion(): number {
+    return this.extensionsConfigVersion
+  }
+
+  extensionsChanged(): void {
+    this.extensionsConfigVersion += 1
+    this.invalidateResources()
+
+    for (const session of this.activeSessions.values()) session.extensionsChanged()
+  }
+
   prepareWorkspace(cwd: string): void {
     this.resources.prepare(cwd)
   }
@@ -241,19 +261,23 @@ export class PiHostService implements SessionService {
     return hit
   }
 
-  async extensionCapabilities(cwd: string): Promise<Map<string, LoadedCapabilities>> {
-    const key = canonicalizePath(cwd)
+  async extensionCapabilities(cwd?: string): Promise<Map<string, LoadedCapabilities>> {
+    const key = cwd === undefined ? undefined : canonicalizePath(cwd)
     const sessions = [...this.activeSessions.values()]
-    const live = sessions.find((session) => session.cwd === key) ?? sessions[0]
+    const live =
+      key === undefined
+        ? sessions.find((session) => !session.extensionsOutdated())
+        : sessions.find((session) => session.cwd === key)
     const loader =
       live?.loader ??
-      (await this.resources.peek(key))?.loader ??
+      (key === undefined ? undefined : (await this.resources.peek(key))?.loader) ??
       (this.options.createSession
         ? undefined
         : await createResourceLoader(
-            key,
+            key ?? this.agentDir,
             {
               ...(this.options.agentDir ? { agentDir: this.options.agentDir } : {}),
+              piggyDir: this.piggyExtensionsDir,
               allowlist: this.extensionAllowlist,
             },
             this.events,
@@ -287,6 +311,13 @@ export class PiHostService implements SessionService {
       })
     }
 
+    for (const { extension, ...diagnostic } of live?.extensionDiagnostics() ?? []) {
+      if (!extension) continue
+      const itemKey = extensionKey(extension)
+      const prev = map.get(itemKey) ?? { loaded: true, tools: [], commands: [] }
+      map.set(itemKey, { ...prev, diagnostics: [...(prev.diagnostics ?? []), diagnostic] })
+    }
+
     return map
   }
 
@@ -297,17 +328,26 @@ export class PiHostService implements SessionService {
     ready: boolean
     skills: ComposerCommand[]
     prompts: ComposerCommand[]
+    extensions: ComposerCommand[]
   }> {
-    if (this.options.createSession) return { ready: true, skills: [], prompts: [] }
+    if (this.options.createSession) return { ready: true, skills: [], prompts: [], extensions: [] }
     const key = canonicalizePath(cwd)
     const live = sessionId ? this.activeSessions.get(sessionId) : undefined
     const slot = live?.cwd === key ? { loader: live.loader } : await this.resources.load(key)
 
-    if (!slot) return { ready: false, skills: [], prompts: [] }
+    if (!slot) return { ready: false, skills: [], prompts: [], extensions: [] }
     const reserved = new Set<string>()
+    const extensions: ComposerCommand[] = []
 
     for (const extension of slot.loader.getExtensions().extensions) {
-      for (const name of extension.commands.keys()) reserved.add(name)
+      for (const command of extension.commands.values()) {
+        if (reserved.has(command.name)) continue
+        reserved.add(command.name)
+        extensions.push({
+          name: command.name,
+          description: command.description ?? "",
+        })
+      }
     }
 
     return {
@@ -324,6 +364,7 @@ export class PiHostService implements SessionService {
         })),
         reserved,
       ),
+      extensions,
     }
   }
 
@@ -553,6 +594,7 @@ export class PiHostService implements SessionService {
         this.catalogChanged()
       },
       openedUnfinished,
+      () => this.extensionsConfigVersion,
     )
     if (takeover) host.takeover()
     this.activeSessions.set(session.sessionId, host)

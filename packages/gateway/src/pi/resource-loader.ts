@@ -11,15 +11,30 @@ import {
 import { existsSync, readFileSync } from "node:fs"
 import { join, resolve } from "node:path"
 import type { ExtensionAllowlist } from "../system/extension-allowlist.js"
-import {
-  BUILTIN_EXTENSIONS,
-  enabledBuiltinExtensions,
-  enabledExtensionPaths,
-} from "./user-extensions.js"
+import { enabledExtensionPaths } from "./user-extensions.js"
 
 export interface ResourceLoaderOptions {
   agentDir?: string
+  piggyDir?: string
   allowlist?: ExtensionAllowlist
+}
+
+type ReloadOptions = Parameters<DefaultResourceLoader["reload"]>[0]
+
+class PiggyResourceLoader extends DefaultResourceLoader {
+  constructor(
+    private readonly extensionPaths: string[],
+    private readonly resolveExtensionPaths: () => Promise<string[]>,
+    options: ConstructorParameters<typeof DefaultResourceLoader>[0],
+  ) {
+    super({ ...options, additionalExtensionPaths: extensionPaths })
+  }
+
+  override async reload(options?: ReloadOptions): Promise<void> {
+    const next = await this.resolveExtensionPaths()
+    this.extensionPaths.splice(0, this.extensionPaths.length, ...next)
+    await super.reload(options)
+  }
 }
 
 export async function createResourceLoader(
@@ -28,23 +43,26 @@ export async function createResourceLoader(
   eventBus?: EventBus,
 ): Promise<DefaultResourceLoader> {
   const agentDir = options.agentDir ?? getAgentDir()
-  const settingsManager = settingsWithoutPackages(cwd, agentDir)
-  const toggles = options.allowlist?.read()
-  const builtin = toggles ? enabledBuiltinExtensions(toggles.disabled) : BUILTIN_EXTENSIONS
-  const userExtensions = toggles ? await enabledExtensionPaths(cwd, agentDir, toggles.enabled) : []
-  const loader = new DefaultResourceLoader({
-    cwd,
-    agentDir,
-    settingsManager,
-    ...(eventBus ? { eventBus } : {}),
-    noExtensions: true,
-    additionalExtensionPaths: [...builtin, ...userExtensions],
-    extensionFactories: [
-      createCodemodeExtension(),
-      createToolSearchExtension(),
-      createMcpExtension(),
-    ],
-  })
+  const loader = new PiggyResourceLoader(
+    [],
+    () =>
+      enabledExtensionPaths(
+        { agentDir, ...(options.piggyDir ? { piggyDir: options.piggyDir } : {}) },
+        options.allowlist?.read(),
+      ),
+    {
+      cwd,
+      agentDir,
+      settingsManager: settingsWithoutPackages(cwd, agentDir),
+      ...(eventBus ? { eventBus } : {}),
+      noExtensions: true,
+      extensionFactories: [
+        createCodemodeExtension(),
+        createToolSearchExtension(),
+        createMcpExtension(),
+      ],
+    },
+  )
 
   await loader.reload()
   return loader

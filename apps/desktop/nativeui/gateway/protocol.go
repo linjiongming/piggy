@@ -186,8 +186,10 @@ type SessionSnapshot struct {
 	Revision       int              `json:"revision"`
 	Transcript     []TranscriptItem `json:"transcript"`
 	Queue          []QueuedMessage  `json:"queue"`
-	Tasks          []TaskInfo       `json:"tasks"`
-	Notices        []TranscriptItem `json:"notices"`
+	Tasks              []TaskInfo           `json:"tasks"`
+	Notices            []TranscriptItem     `json:"notices"`
+	ExtensionsOutdated bool                 `json:"extensionsOutdated,omitempty"`
+	ExtensionUI        *ExtensionUISnapshot `json:"extensionUi,omitempty"`
 }
 
 type ServerSnapshot struct {
@@ -238,6 +240,27 @@ type ExtensionUIRequest struct {
 	WidgetLines     []string `json:"widgetLines,omitempty"`
 	WidgetPlacement string   `json:"widgetPlacement,omitempty"`
 	Text            string   `json:"text,omitempty"`
+	Mode            string   `json:"mode,omitempty"`
+}
+
+type ExtensionUIWidget struct {
+	Key       string   `json:"key"`
+	Lines     []string `json:"lines"`
+	Placement string   `json:"placement,omitempty"`
+}
+
+type ExtensionUISnapshot struct {
+	Title          string               `json:"title,omitempty"`
+	WorkingMessage string               `json:"workingMessage,omitempty"`
+	Statuses       map[string]string    `json:"statuses"`
+	Widgets        []ExtensionUIWidget  `json:"widgets"`
+	Dialogs        []ExtensionUIRequest `json:"dialogs"`
+}
+
+type ExtensionDiagnostic struct {
+	API   string `json:"api"`
+	Count int    `json:"count"`
+	Note  string `json:"note"`
 }
 
 type ExtensionUIResponse struct {
@@ -365,6 +388,9 @@ type ServerEvent struct {
 	SessionID   string                   `json:"sessionId,omitempty"`
 	Progress    *TranscriptProgress      `json:"progress,omitempty"`
 	Request     *ExtensionUIRequest      `json:"request,omitempty"`
+	Extension   string                   `json:"extension,omitempty"`
+	Event       string                   `json:"event,omitempty"`
+	Error       string                   `json:"error,omitempty"`
 	Changes     map[string]*WorkspaceGit `json:"changes,omitempty"`
 	Archives    map[string]int64         `json:"archives,omitempty"`
 	Preferences *UserPreferences         `json:"preferences,omitempty"`
@@ -442,9 +468,10 @@ type ComposerCommand struct {
 }
 
 type WorkspaceCommandsResponse struct {
-	Ready   bool              `json:"ready"`
-	Skills  []ComposerCommand `json:"skills"`
-	Prompts []ComposerCommand `json:"prompts"`
+	Ready      bool              `json:"ready"`
+	Skills     []ComposerCommand `json:"skills"`
+	Prompts    []ComposerCommand `json:"prompts"`
+	Extensions []ComposerCommand `json:"extensions"`
 }
 
 type SessionArchivesResponse struct {

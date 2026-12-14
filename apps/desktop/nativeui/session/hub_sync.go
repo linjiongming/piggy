@@ -129,6 +129,8 @@ func (h *Hub) HandleServerEvent(ev gateway.ServerEvent) {
 			return
 		}
 		h.HandleExtensionUIRequest(ev.SessionID, *ev.Request)
+	case "extension_error":
+		h.Notify("error", locales.ExtErrorNotice(extensionShortName(ev.Extension), ev.Event, ev.Error))
 	case "workspace_git_changed":
 		for k, v := range ev.Changes {
 			if v == nil {
@@ -142,56 +144,6 @@ func (h *Hub) HandleServerEvent(ev gateway.ServerEvent) {
 		if ev.Archives != nil {
 			h.Archives = ev.Archives
 			h.emitSessionsChanged()
-		}
-	}
-}
-
-func (h *Hub) HandleExtensionUIRequest(sessionID string, req gateway.ExtensionUIRequest) {
-	switch req.Method {
-	case "select", "confirm", "input", "editor":
-		h.ExtDialogs = append(h.ExtDialogs, PendingExtensionDialog{
-			SessionID: sessionID,
-			Request:   req,
-		})
-		body := strings.TrimSpace(req.Title)
-		if body == "" {
-			body = strings.TrimSpace(req.Message)
-		}
-		h.emitSessionEvent("input", sessionID, h.sessionNotificationTitle(sessionID), body)
-		h.emitStateChanged()
-	case "notify":
-		h.Notify(req.NotifyType, req.Message)
-	case "setStatus":
-		if b := h.Bucket(sessionID); b != nil {
-			if req.StatusText == nil || *req.StatusText == "" {
-				delete(b.ExtStatus, req.StatusKey)
-			} else {
-				b.ExtStatus[req.StatusKey] = *req.StatusText
-			}
-			if sessionID == h.ActiveSessionID {
-				h.ExtStatus = b.ExtStatus
-				h.emitStateChanged()
-			}
-		}
-	case "setWidget":
-		if b := h.Bucket(sessionID); b != nil {
-			if len(req.WidgetLines) == 0 {
-				delete(b.ExtWidgets, req.WidgetKey)
-			} else {
-				b.ExtWidgets[req.WidgetKey] = slices.Clone(req.WidgetLines)
-			}
-			if sessionID == h.ActiveSessionID {
-				h.ExtWidgets = b.ExtWidgets
-				h.emitStateChanged()
-			}
-		}
-	case "set_editor_text":
-		if b := h.Bucket(sessionID); b != nil {
-			b.Draft = req.Text
-		}
-		if sessionID == h.ActiveSessionID {
-			h.Draft = req.Text
-			h.emitComposerReset()
 		}
 	}
 }
@@ -257,6 +209,10 @@ func (h *Hub) ApplySessionSnapshot(snap gateway.SessionSnapshot) {
 		b.Attached = true
 	}
 	b.ExternalTurn = snap.UnfinishedTurn
+	dialogsChanged := h.applyExtensionUI(b, snap)
+	if dialogsChanged && snap.ID != h.ActiveSessionID {
+		h.emitStateChanged()
+	}
 	if snap.ID == h.ActiveSessionID {
 		h.Transcript = b.Transcript
 		h.TranscriptItems = b.Items()

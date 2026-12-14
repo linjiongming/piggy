@@ -594,16 +594,18 @@ describe("Prompts 路由", () => {
   })
 })
 
-describe("扩展配置与创建路由", () => {
-  it("内置 auto-rename 支持详情配置读写、项目覆盖与重置，并可新建本地扩展", async () => {
+describe("扩展配置路由", () => {
+  it("内置 auto-rename 在 piggy 组，支持详情配置读写、项目覆盖与重置", async () => {
     const listRes = await (
       await call("GET", scoped("/api/v1/platform/extensions", "global", { locale: "zh-Hans" }))
     ).json()
 
-    expect(listRes.dir).toBe(join(agentDir, "extensions"))
-    const autoRename = listRes.builtin.find((item: { name: string }) => item.name === "auto-rename")
+    expect(listRes.piggyDir).toBe(join(temp, "sessions", "extensions"))
+    expect(listRes.piDir).toBe(join(agentDir, "extensions"))
+    const autoRename = listRes.piggy.find((item: { name: string }) => item.name === "auto-rename")
     expect(autoRename).toMatchObject({
       name: "auto-rename",
+      origin: "builtin",
       displayName: "自动重命名会话",
       configurable: true,
       enabled: true,
@@ -670,23 +672,5 @@ describe("扩展配置与创建路由", () => {
 
     expect(resetProject.config.timing).toBe("on_first_message")
     expect(resetProject.overridden).toEqual([])
-
-    const created = await (
-      await call("POST", "/api/v1/platform/extensions", {
-        scope: "global",
-        name: "my-tool",
-      })
-    ).json()
-
-    expect(created.ok).toBe(true)
-    expect(created.path).toBe(join(agentDir, "extensions", "my-tool", "index.ts"))
-
-    const afterCreate = await (
-      await call("GET", scoped("/api/v1/platform/extensions", "global", { locale: "zh-Hans" }))
-    ).json()
-
-    expect(afterCreate.extensions).toEqual(
-      expect.arrayContaining([expect.objectContaining({ name: "my-tool", enabled: true })]),
-    )
   })
 })

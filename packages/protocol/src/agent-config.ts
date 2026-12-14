@@ -1,3 +1,5 @@
+import type { ExtensionDiagnostic } from "./extension-ui.js"
+
 export type McpExposure = "codemode" | "deferred" | "direct" | "hidden"
 
 export type AgentConfigScope = "global" | (string & {})
@@ -97,27 +99,30 @@ export interface ExtensionSettingField {
   placeholder?: string
 }
 
+export type ExtensionOrigin = "piggy" | "pi" | "builtin"
+
 export interface ExtensionView {
   path: string
   name: string
   displayName?: string
   description?: string
   source: string
-  scope: "builtin" | "user" | "project"
-  piEnabled: boolean
+  origin?: ExtensionOrigin
+  piEnabled?: boolean
   enabled: boolean
   loaded?: boolean
   configurable?: boolean
   tools?: string[]
   commands?: string[]
   error?: string
+  diagnostics?: ExtensionDiagnostic[]
 }
 
 export interface ExtensionScopeView {
-  dir: string
-  builtin: ExtensionView[]
-  extensions: ExtensionView[]
-  inherited: ExtensionView[]
+  piggyDir: string
+  piDir: string
+  piggy: ExtensionView[]
+  pi: ExtensionView[]
 }
 
 export interface ExtensionCapability {
@@ -133,6 +138,7 @@ export interface ExtensionDetailView {
   tools: ExtensionCapability[]
   commands: ExtensionCapability[]
   error?: string
+  diagnostics?: ExtensionDiagnostic[]
   settings?: ExtensionSettingField[]
   config?: Record<string, unknown>
   inheritedConfig?: Record<string, unknown>

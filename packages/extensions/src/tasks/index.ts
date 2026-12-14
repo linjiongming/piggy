@@ -81,9 +81,15 @@ export function createTasksExtension(
       })
     })
 
-    pi.on("session_shutdown", (_event, ctx) => {
-      registryFor(sessionOf(ctx)).stopAll()
-      dropRegistry(sessionOf(ctx))
+    pi.on("session_shutdown", (event, ctx) => {
+      const sessionId = sessionOf(ctx)
+
+      if (event.reason === "reload") registryFor(sessionId).suspend()
+      else {
+        registryFor(sessionId).stopAll()
+        dropRegistry(sessionId)
+      }
+
       offStop?.()
       offStop = undefined
     })

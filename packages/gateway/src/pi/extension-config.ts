@@ -1,5 +1,4 @@
-import { existsSync } from "node:fs"
-import { mkdir, readFile, writeFile } from "node:fs/promises"
+import { readFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
 import { CONFIG_DIR_NAME } from "@earendil-works/pi-coding-agent"
 import type {
@@ -19,7 +18,6 @@ const SETTING_TYPES = new Set<ExtensionSettingType>([
   "number",
   "model",
 ])
-const NAME_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/
 
 type LocalizedText = string | { zh?: string; en?: string }
 
@@ -144,12 +142,6 @@ export async function readExtensionManifest(
   } catch {
     return { settings: [] }
   }
-}
-
-export function extensionScopeDir(agentDir: string, scope: AgentConfigScope): string {
-  return scope === "global"
-    ? join(resolve(agentDir), "extensions")
-    : join(resolve(scope), CONFIG_DIR_NAME, "extensions")
 }
 
 export function extensionSettingsFile(agentDir: string, scope: AgentConfigScope): string {
@@ -301,50 +293,4 @@ export async function patchExtensionConfig(
 
   await writeJsonAtomic(file, all)
   return readExtensionConfig(agentDir, scope, extensionName, fields)
-}
-
-export async function createLocalExtension(
-  agentDir: string,
-  scope: AgentConfigScope,
-  rawName: string,
-): Promise<{ path: string; dir: string; name: string }> {
-  const name = rawName.trim().toLowerCase()
-
-  if (!NAME_PATTERN.test(name)) {
-    throw new Error("扩展名称仅支持小写字母、数字和连字符，且须以字母或数字开头")
-  }
-
-  const baseDir = extensionScopeDir(agentDir, scope)
-  const dir = join(baseDir, name)
-  const entry = join(dir, "index.ts")
-
-  if (existsSync(dir)) {
-    throw new Error(`扩展 "${name}" 已存在`)
-  }
-
-  await mkdir(dir, { recursive: true })
-  await writeFile(
-    entry,
-    `import type { ExtensionAPI } from "@earendil-works/pi-coding-agent"\n\nexport default function (pi: ExtensionAPI) {\n  pi.registerCommand("${name}", {\n    description: "Run ${name}",\n    handler: async (_args, ctx) => {\n      ctx.ui.notify("${name} ready", "info")\n    },\n  })\n}\n`,
-    "utf8",
-  )
-  await writeFile(
-    join(dir, MANIFEST_FILE),
-    `${JSON.stringify(
-      {
-        displayName: name,
-        description: {
-          zh: "自定义扩展",
-          en: "Custom extension",
-        },
-        settings: [],
-      },
-      null,
-      2,
-    )}\n`,
-    "utf8",
-  )
-  await writeFile(join(dir, "README.md"), `# ${name}\n\n自定义 Pi 扩展。\n`, "utf8")
-
-  return { path: entry, dir, name }
 }

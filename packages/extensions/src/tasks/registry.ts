@@ -16,9 +16,20 @@ export class TaskRegistry {
   private readonly entries = new Map<string, Entry>()
   private host: TaskHost | undefined
   private timer: ReturnType<typeof setTimeout> | undefined
+  private readonly pending: Array<{ task: Task; wake: boolean }> = []
 
   bind(host: TaskHost) {
     this.host = host
+
+    for (const { task, wake } of this.pending.splice(0)) host.notify(task, wake)
+
+    if (this.entries.size > 0) this.publishNow()
+  }
+
+  suspend() {
+    this.host = undefined
+    clearTimeout(this.timer)
+    this.timer = undefined
   }
 
   hasHost(): boolean {
@@ -55,7 +66,10 @@ export class TaskRegistry {
 
     if (!live(entry)) return
     Object.assign(entry.task, patch, { completedAt: Date.now() })
-    this.host?.notify(structuredClone(entry.task), wake)
+    const task = structuredClone(entry.task)
+
+    if (this.host) this.host.notify(task, wake)
+    else this.pending.push({ task, wake })
     this.prune()
     this.publishNow()
   }
@@ -71,6 +85,7 @@ export class TaskRegistry {
 
   stopAll() {
     for (const id of [...this.entries.keys()]) this.stop(id)
+    this.pending.length = 0
   }
 
   private prune() {

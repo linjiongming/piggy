@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { Environment, ExecOptions } from "@piggy/environment"
 import type { BashTask, Task } from "@piggy/protocol"
 import { createTasksExtension } from "../src/tasks/index.ts"
+import { registryFor } from "../src/tasks/registry.ts"
 
 let brokenLogPath: string | undefined
 
@@ -295,5 +296,56 @@ describe("后台任务：启动、结束、停止", () => {
     expect(runs.every((run) => run.options.signal?.aborted)).toBe(true)
     expect(sent.map((item) => item.message.details.status)).toEqual(["stopped", "stopped"])
     expect(sent.every((item) => item.options.triggerTurn === false)).toBe(true)
+  })
+
+  it("扩展重载：在跑的任务不被停止，重新挂上后照常发布列表、可以停止", async () => {
+    const { call, runs, sent, latest, settle, handlers, ctx } = setup()
+    const id = /bash:\w+/.exec(
+      await call("bg_task_start", { command: "pnpm dev", description: "开发服务器" }),
+    )![0]
+
+    await handlers.get("session_shutdown")?.(...([{ reason: "reload" }, ctx] as never[]))
+    expect(runs[0]!.options.signal?.aborted).toBe(false)
+    expect(sent).toHaveLength(0)
+
+    await handlers.get("session_start")?.(...([{}, ctx] as never[]))
+    expect(latest()[0]).toMatchObject({ id, status: "running" })
+
+    runs[0]!.options.onData(Buffer.from("ready\n"))
+    await settle()
+    expect(latest()[0]).toMatchObject({ status: "running", output: "ready\n" })
+
+    expect(await call("bg_task_stop", { id })).toContain("Stopped")
+    expect(runs[0]!.options.signal?.aborted).toBe(true)
+    expect(latest()[0]).toMatchObject({ status: "stopped" })
+  })
+
+  it("重载期间结束的任务，重新挂上后补发通知，失败照样叫醒模型", async () => {
+    const { call, runs, sent, latest, settle, handlers, ctx } = setup()
+
+    await call("bg_task_start", { command: "pnpm test", description: "跑测试" })
+    await call("bg_task_start", { command: "pnpm build", description: "构建" })
+    await handlers.get("session_shutdown")?.(...([{ reason: "reload" }, ctx] as never[]))
+    runs[0]!.exit(0)
+    runs[1]!.exit(2)
+    await settle()
+    expect(sent).toHaveLength(0)
+
+    await handlers.get("session_start")?.(...([{}, ctx] as never[]))
+    expect(sent.map((item) => [item.message.details.status, item.options.triggerTurn])).toEqual([
+      ["completed", false],
+      ["failed", true],
+    ])
+    expect(latest().map((task) => task.status)).toEqual(["completed", "failed"])
+  })
+
+  it("真正关闭会话：停止任务并丢掉这个会话的任务表", async () => {
+    const { call, runs, handlers, ctx, sessionId } = setup()
+
+    await call("bg_task_start", { command: "pnpm dev", description: "开发服务器" })
+    await handlers.get("session_shutdown")?.(...([{ reason: "quit" }, ctx] as never[]))
+
+    expect(runs[0]!.options.signal?.aborted).toBe(true)
+    expect(registryFor(sessionId).list()).toEqual([])
   })
 })

@@ -67,19 +67,24 @@ type Hub struct {
 	LoadingSession  bool
 	Attaching       bool
 
-	Draft            string
-	AttachmentBatch  string
-	Attachments      []StagedAttachment
-	Pasted           []string
-	WorkspaceSkills  []gateway.ComposerCommand
-	WorkspacePrompts []gateway.ComposerCommand
+	Draft               string
+	AttachmentBatch     string
+	Attachments         []StagedAttachment
+	Pasted              []string
+	WorkspaceSkills     []gateway.ComposerCommand
+	WorkspacePrompts    []gateway.ComposerCommand
+	WorkspaceExtensions []gateway.ComposerCommand
 
 	ExpandedTools    map[string]bool
 	ExpandedThinking map[string]bool
 
-	ExtDialogs []PendingExtensionDialog
-	ExtStatus  map[string]string
-	ExtWidgets map[string][]string
+	ExtDialogs         []PendingExtensionDialog
+	ExtStatus          map[string]string
+	ExtWidgets         []gateway.ExtensionUIWidget
+	ExtTitle           string
+	ExtWorkingMessage  string
+	ExtensionsOutdated bool
+	answeredExt        map[string]string
 }
 
 func NewHub(client gateway.GatewayClient, defaultCwd string, hooks HubHooks) *Hub {
@@ -97,7 +102,7 @@ func NewHub(client gateway.GatewayClient, defaultCwd string, hooks HubHooks) *Hu
 		ExpandedTools:    make(map[string]bool),
 		ExpandedThinking: make(map[string]bool),
 		ExtStatus:        make(map[string]string),
-		ExtWidgets:       make(map[string][]string),
+		answeredExt:      make(map[string]string),
 	}
 	if client != nil {
 		h.BindClientEvents()
@@ -361,6 +366,9 @@ func (h *Hub) SaveActiveToBucket() {
 	b.Pasted = slices.Clone(h.Pasted)
 	b.ExtStatus = h.ExtStatus
 	b.ExtWidgets = h.ExtWidgets
+	b.ExtTitle = h.ExtTitle
+	b.ExtWorking = h.ExtWorkingMessage
+	b.ExtOutdated = h.ExtensionsOutdated
 	b.ExpandedTools = h.ExpandedTools
 	b.ExpandedThink = h.ExpandedThinking
 	if h.Transcript != nil && h.Transcript.Snapshot.ID == b.ID {
@@ -379,8 +387,7 @@ func (h *Hub) SyncActiveFromBucket() {
 		h.Transcript = nil
 		h.TranscriptItems = nil
 		h.ContextUsage = nil
-		h.ExtStatus = make(map[string]string)
-		h.ExtWidgets = make(map[string][]string)
+		h.mirrorExtensionUI(nil)
 		h.ExpandedTools = make(map[string]bool)
 		h.ExpandedThinking = make(map[string]bool)
 		return
@@ -392,8 +399,7 @@ func (h *Hub) SyncActiveFromBucket() {
 	h.Transcript = b.Transcript
 	h.TranscriptItems = b.Items()
 	h.ContextUsage = b.ContextUsage
-	h.ExtStatus = b.ExtStatus
-	h.ExtWidgets = b.ExtWidgets
+	h.mirrorExtensionUI(b)
 	h.ExpandedTools = b.ExpandedTools
 	h.ExpandedThinking = b.ExpandedThink
 }

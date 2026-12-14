@@ -30,6 +30,12 @@ type extFileNode struct {
 	Children []*extFileNode
 }
 
+type extDrawerState struct {
+	Detail  *gateway.ExtensionDetailPayload
+	Err     string
+	Loading bool
+}
+
 type ExtensionsUIState struct {
 	Query         *ui.Signal[string]
 	SelectedPath  *ui.Signal[string]
@@ -51,10 +57,9 @@ type ExtensionsUIState struct {
 	ModelMenuOpen map[string]*ui.Signal[bool]
 	ModelFilter   map[string]*ui.Signal[string]
 
-	CreateOpen  *ui.Signal[bool]
-	CreateName  *ui.Signal[string]
-	CreateError *ui.Signal[string]
-	Creating    *ui.Signal[bool]
+	Expanded  *ui.Signal[string]
+	DrawerRev *ui.Signal[uint64]
+	drawers   map[string]*extDrawerState
 
 	mu        sync.Mutex
 	detailSeq int
@@ -81,10 +86,9 @@ func newExtensionsUIState() *ExtensionsUIState {
 		ConfigDrafts:  make(map[string]*ui.Signal[string]),
 		ModelMenuOpen: make(map[string]*ui.Signal[bool]),
 		ModelFilter:   make(map[string]*ui.Signal[string]),
-		CreateOpen:    ui.NewSignal(false),
-		CreateName:    ui.NewSignal(""),
-		CreateError:   ui.NewSignal(""),
-		Creating:      ui.NewSignal(false),
+		Expanded:      ui.NewSignal(""),
+		DrawerRev:     ui.NewSignal(uint64(0)),
+		drawers:       make(map[string]*extDrawerState),
 	}
 }
 
@@ -179,23 +183,15 @@ func (e *ExtensionsUIState) editorState(relPath, content string, font editor.Fon
 	return ed
 }
 
-func findExtensionItem(payload gateway.ExtensionScopePayload, p string) (gateway.ExtensionItem, string, bool) {
-	for _, item := range payload.Extensions {
-		if item.Path == p {
-			return item, "local", true
+func findExtensionItem(payload gateway.ExtensionScopePayload, p string) (gateway.ExtensionItem, bool) {
+	for _, list := range [][]gateway.ExtensionItem{payload.Piggy, payload.Pi} {
+		for _, item := range list {
+			if item.Path == p {
+				return item, true
+			}
 		}
 	}
-	for _, item := range payload.Inherited {
-		if item.Path == p {
-			return item, "inherited", true
-		}
-	}
-	for _, item := range payload.Builtin {
-		if item.Path == p {
-			return item, "builtin", true
-		}
-	}
-	return gateway.ExtensionItem{}, "", false
+	return gateway.ExtensionItem{}, false
 }
 
 func extDisplayTitle(item gateway.ExtensionItem) string {
@@ -203,6 +199,92 @@ func extDisplayTitle(item gateway.ExtensionItem) string {
 		return item.DisplayName
 	}
 	return item.Name
+}
+
+func extTuiDisabled(item gateway.ExtensionItem) bool {
+	return item.Origin == "pi" && item.PiEnabled != nil && !*item.PiEnabled
+}
+
+func extDiagSummary(list []gateway.ExtensionDiagnostic) string {
+	parts := make([]string, 0, len(list))
+	for _, d := range list {
+		part := d.API
+		if d.Count > 1 {
+			part += " ×" + strconv.Itoa(d.Count)
+		}
+		parts = append(parts, part)
+	}
+	return strings.Join(parts, ", ")
+}
+
+func extDetailQuery(st *State, hub *session.Hub, extPath string) url.Values {
+	q := url.Values{"scope": {st.Scope(hub)}, "path": {extPath}}
+	if loc := i18n.Locale(); loc != "" {
+		q.Set("locale", loc)
+	}
+	return q
+}
+
+func toggleExtensionDrawer(st *State, hub *session.Hub, extPath string) {
+	eui := st.ExtensionsUI
+	if eui == nil {
+		return
+	}
+	if eui.Expanded.Peek() == extPath {
+		eui.Expanded.Set("")
+		return
+	}
+	eui.Expanded.Set(extPath)
+	if _, ok := eui.drawers[extPath]; !ok {
+		loadExtensionDrawer(st, hub, extPath)
+	}
+}
+
+func refreshExtensionDrawers(st *State, hub *session.Hub) {
+	eui := st.ExtensionsUI
+	if eui == nil {
+		return
+	}
+	clear(eui.drawers)
+	eui.DrawerRev.Update(func(v uint64) uint64 { return v + 1 })
+	open := eui.Expanded.Peek()
+	if open == "" {
+		return
+	}
+	if _, ok := findExtensionItem(st.Extensions, open); !ok {
+		eui.Expanded.Set("")
+		return
+	}
+	loadExtensionDrawer(st, hub, open)
+}
+
+func loadExtensionDrawer(st *State, hub *session.Hub, extPath string) {
+	eui := st.ExtensionsUI
+	d := &extDrawerState{Loading: hub.Client != nil}
+	eui.drawers[extPath] = d
+	eui.DrawerRev.Update(func(v uint64) uint64 { return v + 1 })
+	if hub.Client == nil {
+		return
+	}
+	q := extDetailQuery(st, hub, extPath)
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
+		defer cancel()
+		var resp gateway.ExtensionDetailPayload
+		err := hub.Client.DoJSON(ctx, http.MethodGet, "/api/v1/platform/extensions/detail?"+q.Encode(), nil, &resp)
+		hub.RunUI(func() {
+			if eui.drawers[extPath] != d {
+				return
+			}
+			d.Loading = false
+			if err != nil {
+				d.Err = err.Error()
+			} else {
+				d.Detail = &resp
+			}
+			eui.DrawerRev.Update(func(v uint64) uint64 { return v + 1 })
+		})
+	}()
 }
 
 func openExtensionDetail(st *State, hub *session.Hub, item gateway.ExtensionItem, preferSource bool) {
@@ -230,12 +312,7 @@ func openExtensionDetail(st *State, hub *session.Hub, item gateway.ExtensionItem
 		eui.DetailLoading.Set(false)
 		return
 	}
-	scope := st.Scope(hub)
-	loc := i18n.Locale()
-	q := url.Values{"scope": {scope}, "path": {item.Path}}
-	if loc != "" {
-		q.Set("locale", loc)
-	}
+	q := extDetailQuery(st, hub, item.Path)
 
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
@@ -307,8 +384,7 @@ func loadExtensionFile(st *State, hub *session.Hub, extPath, relFile string) {
 		eui.FileLoading.Set(false)
 		return
 	}
-	scope := st.Scope(hub)
-	q := url.Values{"scope": {scope}, "path": {extPath}, "file": {relFile}}
+	q := url.Values{"path": {extPath}, "file": {relFile}}
 
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
@@ -372,12 +448,10 @@ func toggleExtensionEnabled(st *State, hub *session.Hub, extPath string, enabled
 	if hub.Client == nil {
 		return
 	}
-	scope := st.Scope(hub)
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		err := hub.Client.DoJSON(ctx, http.MethodPatch, "/api/v1/platform/extensions/enabled", map[string]any{
-			"scope":   scope,
 			"path":    extPath,
 			"enabled": enabled,
 		}, nil)
@@ -390,76 +464,10 @@ func toggleExtensionEnabled(st *State, hub *session.Hub, extPath string, enabled
 			st.Toast("settings-scoped", "success", locales.SettingsSaved(), "")
 			st.loadTab(hub, tabExtensions, true)
 			if st.ExtensionsUI != nil && st.ExtensionsUI.SelectedPath.Peek() == extPath {
-				if item, _, ok := findExtensionItem(st.Extensions, extPath); ok {
+				if item, ok := findExtensionItem(st.Extensions, extPath); ok {
 					item.Enabled = enabled
 					openExtensionDetail(st, hub, item, false)
 				}
-			}
-		})
-	}()
-}
-
-func submitCreateExtension(st *State, hub *session.Hub) {
-	eui := st.ExtensionsUI
-	if eui == nil || hub.Client == nil || eui.Creating.Peek() {
-		return
-	}
-	name := strings.TrimSpace(eui.CreateName.Peek())
-	if name == "" {
-		eui.CreateError.Set(locales.ExtNewHint())
-		return
-	}
-	eui.Creating.Set(true)
-	eui.CreateError.Set("")
-	scope := st.Scope(hub)
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		var resp gateway.CreateExtensionPayload
-		err := hub.Client.DoJSON(ctx, http.MethodPost, "/api/v1/platform/extensions", map[string]any{
-			"scope": scope,
-			"name":  name,
-		}, &resp)
-		hub.RunUI(func() {
-			eui.Creating.Set(false)
-			if err != nil {
-				eui.CreateError.Set(err.Error())
-				return
-			}
-			if !resp.OK {
-				eui.CreateError.Set(resp.Error)
-				return
-			}
-			eui.CreateOpen.Set(false)
-			eui.CreateName.Set("")
-			st.Toast("settings-ext-new", "success", locales.SettingsSaved(), "")
-			reloadExtensionsAndOpen(st, hub, resp.Path)
-		})
-	}()
-}
-
-func reloadExtensionsAndOpen(st *State, hub *session.Hub, targetPath string) {
-	if hub.Client == nil {
-		return
-	}
-	scope := st.Scope(hub)
-	q := url.Values{"scope": {scope}}
-	if loc := i18n.Locale(); loc != "" {
-		q.Set("locale", loc)
-	}
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-		defer cancel()
-		var resp gateway.ExtensionScopePayload
-		err := hub.Client.DoJSON(ctx, http.MethodGet, "/api/v1/platform/extensions?"+q.Encode(), nil, &resp)
-		hub.RunUI(func() {
-			if err != nil {
-				return
-			}
-			st.Extensions = resp
-			st.bumpData()
-			if item, _, ok := findExtensionItem(resp, targetPath); ok {
-				openExtensionDetail(st, hub, item, true)
 			}
 		})
 	}()

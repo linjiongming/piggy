@@ -441,6 +441,9 @@ func SlashCandidates(hub *session.Hub, query string, alone bool) []MenuItem {
 			MenuItem{Kind: "builtin", Name: "new", Detail: locales.SlashNew()},
 		)
 	}
+	for _, ex := range hub.WorkspaceExtensions {
+		all = append(all, MenuItem{Kind: "extension", Name: ex.Name, Detail: ex.Description})
+	}
 	for _, sk := range hub.WorkspaceSkills {
 		all = append(all, MenuItem{Kind: "command", Name: "skill:" + sk.Name, Detail: sk.Description})
 	}

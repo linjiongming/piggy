@@ -511,16 +511,18 @@ func (h *Hub) RemoveExtDialog(id string) {
 }
 
 func (h *Hub) RespondExtDialog(d *PendingExtensionDialog, resp gateway.ExtensionUIResponse) {
+	sessionID := d.SessionID
+	h.answeredExt[d.Request.ID] = sessionID
 	h.RemoveExtDialog(d.Request.ID)
 	if h.Client == nil {
 		return
 	}
-	sessionID := d.SessionID
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		if err := h.Client.RespondExtensionUI(ctx, sessionID, resp); err != nil {
 			h.RunUI(func() {
+				delete(h.answeredExt, resp.ID)
 				h.Notify("error", locales.ErrExtensionReply(err.Error()))
 			})
 		}

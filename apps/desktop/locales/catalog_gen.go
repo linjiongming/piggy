@@ -9922,66 +9922,6 @@ func (msgs Messages) ExtOpenLocation() string {
 	return Catalog.Format(msgs.locale, "extOpenLocation", nil)
 }
 
-// ExtNew says "New extension"
-// in the language the app shows.
-func ExtNew() string {
-	return i18n.Say(func(l string) string { return In(l).ExtNew() })
-}
-
-// ExtNew says "New extension"
-// in the language of msgs.
-func (msgs Messages) ExtNew() string {
-	return Catalog.Format(msgs.locale, "extNew", nil)
-}
-
-// ExtNewTitle says "New local extension"
-// in the language the app shows.
-func ExtNewTitle() string {
-	return i18n.Say(func(l string) string { return In(l).ExtNewTitle() })
-}
-
-// ExtNewTitle says "New local extension"
-// in the language of msgs.
-func (msgs Messages) ExtNewTitle() string {
-	return Catalog.Format(msgs.locale, "extNewTitle", nil)
-}
-
-// ExtNewNamePlaceholder says "my-extension"
-// in the language the app shows.
-func ExtNewNamePlaceholder() string {
-	return i18n.Say(func(l string) string { return In(l).ExtNewNamePlaceholder() })
-}
-
-// ExtNewNamePlaceholder says "my-extension"
-// in the language of msgs.
-func (msgs Messages) ExtNewNamePlaceholder() string {
-	return Catalog.Format(msgs.locale, "extNewNamePlaceholder", nil)
-}
-
-// ExtNewHint says "Lowercase letters, numbers, and hyphens only"
-// in the language the app shows.
-func ExtNewHint() string {
-	return i18n.Say(func(l string) string { return In(l).ExtNewHint() })
-}
-
-// ExtNewHint says "Lowercase letters, numbers, and hyphens only"
-// in the language of msgs.
-func (msgs Messages) ExtNewHint() string {
-	return Catalog.Format(msgs.locale, "extNewHint", nil)
-}
-
-// ExtCreate says "Create"
-// in the language the app shows.
-func ExtCreate() string {
-	return i18n.Say(func(l string) string { return In(l).ExtCreate() })
-}
-
-// ExtCreate says "Create"
-// in the language of msgs.
-func (msgs Messages) ExtCreate() string {
-	return Catalog.Format(msgs.locale, "extCreate", nil)
-}
-
 // ExtConfigurable says "Configurable"
 // in the language the app shows.
 func ExtConfigurable() string {
@@ -10174,13 +10114,13 @@ func (msgs Messages) ExtConfigOverridden() string {
 	return Catalog.Format(msgs.locale, "extConfigOverridden", nil)
 }
 
-// ExtPiDisabledHint says "Disabled in Pi settings. Enable it in Pi to load in piggy."
+// ExtPiDisabledHint says "Disabled in Pi TUI; can still be enabled independently in Piggy."
 // in the language the app shows.
 func ExtPiDisabledHint() string {
 	return i18n.Say(func(l string) string { return In(l).ExtPiDisabledHint() })
 }
 
-// ExtPiDisabledHint says "Disabled in Pi settings. Enable it in Pi to load in piggy."
+// ExtPiDisabledHint says "Disabled in Pi TUI; can still be enabled independently in Piggy."
 // in the language of msgs.
 func (msgs Messages) ExtPiDisabledHint() string {
 	return Catalog.Format(msgs.locale, "extPiDisabledHint", nil)
@@ -10220,6 +10160,270 @@ func ExtEmptyLocal() string {
 // in the language of msgs.
 func (msgs Messages) ExtEmptyLocal() string {
 	return Catalog.Format(msgs.locale, "extEmptyLocal", nil)
+}
+
+// ExtGroupPiggy says "Piggy Extensions"
+// in the language the app shows.
+func ExtGroupPiggy() string {
+	return i18n.Say(func(l string) string { return In(l).ExtGroupPiggy() })
+}
+
+// ExtGroupPiggy says "Piggy Extensions"
+// in the language of msgs.
+func (msgs Messages) ExtGroupPiggy() string {
+	return Catalog.Format(msgs.locale, "extGroupPiggy", nil)
+}
+
+// ExtGroupPi says "Pi Extensions"
+// in the language the app shows.
+func ExtGroupPi() string {
+	return i18n.Say(func(l string) string { return In(l).ExtGroupPi() })
+}
+
+// ExtGroupPi says "Pi Extensions"
+// in the language of msgs.
+func (msgs Messages) ExtGroupPi() string {
+	return Catalog.Format(msgs.locale, "extGroupPi", nil)
+}
+
+// ExtEmptyPiggy says "No Piggy extensions"
+// in the language the app shows.
+func ExtEmptyPiggy() string {
+	return i18n.Say(func(l string) string { return In(l).ExtEmptyPiggy() })
+}
+
+// ExtEmptyPiggy says "No Piggy extensions"
+// in the language of msgs.
+func (msgs Messages) ExtEmptyPiggy() string {
+	return Catalog.Format(msgs.locale, "extEmptyPiggy", nil)
+}
+
+// ExtEmptyPi says "No Pi extensions"
+// in the language the app shows.
+func ExtEmptyPi() string {
+	return i18n.Say(func(l string) string { return In(l).ExtEmptyPi() })
+}
+
+// ExtEmptyPi says "No Pi extensions"
+// in the language of msgs.
+func (msgs Messages) ExtEmptyPi() string {
+	return Catalog.Format(msgs.locale, "extEmptyPi", nil)
+}
+
+// ExtTuiDisabled says "TUI disabled"
+// in the language the app shows.
+func ExtTuiDisabled() string {
+	return i18n.Say(func(l string) string { return In(l).ExtTuiDisabled() })
+}
+
+// ExtTuiDisabled says "TUI disabled"
+// in the language of msgs.
+func (msgs Messages) ExtTuiDisabled() string {
+	return Catalog.Format(msgs.locale, "extTuiDisabled", nil)
+}
+
+// ExtDiagCount says "{count} diagnostics"
+// in the language the app shows.
+func ExtDiagCount(count int) string {
+	return i18n.Say(func(l string) string { return In(l).ExtDiagCount(count) })
+}
+
+// ExtDiagCount says "{count} diagnostics"
+// in the language of msgs.
+func (msgs Messages) ExtDiagCount(count int) string {
+	return Catalog.Format(msgs.locale, "extDiagCount", map[string]any{"count": count})
+}
+
+// ExtCmdCount says "{count} commands"
+// in the language the app shows.
+func ExtCmdCount(count int) string {
+	return i18n.Say(func(l string) string { return In(l).ExtCmdCount(count) })
+}
+
+// ExtCmdCount says "{count} commands"
+// in the language of msgs.
+func (msgs Messages) ExtCmdCount(count int) string {
+	return Catalog.Format(msgs.locale, "extCmdCount", map[string]any{"count": count})
+}
+
+// ExtToolCount says "{count} tools"
+// in the language the app shows.
+func ExtToolCount(count int) string {
+	return i18n.Say(func(l string) string { return In(l).ExtToolCount(count) })
+}
+
+// ExtToolCount says "{count} tools"
+// in the language of msgs.
+func (msgs Messages) ExtToolCount(count int) string {
+	return Catalog.Format(msgs.locale, "extToolCount", map[string]any{"count": count})
+}
+
+// ExtSettingCount says "{count} settings"
+// in the language the app shows.
+func ExtSettingCount(count int) string {
+	return i18n.Say(func(l string) string { return In(l).ExtSettingCount(count) })
+}
+
+// ExtSettingCount says "{count} settings"
+// in the language of msgs.
+func (msgs Messages) ExtSettingCount(count int) string {
+	return Catalog.Format(msgs.locale, "extSettingCount", map[string]any{"count": count})
+}
+
+// ExtDiagIgnored says "Ignored TUI calls: {items}"
+// in the language the app shows.
+func ExtDiagIgnored(items string) string {
+	return i18n.Say(func(l string) string { return In(l).ExtDiagIgnored(items) })
+}
+
+// ExtDiagIgnored says "Ignored TUI calls: {items}"
+// in the language of msgs.
+func (msgs Messages) ExtDiagIgnored(items string) string {
+	return Catalog.Format(msgs.locale, "extDiagIgnored", map[string]any{"items": items})
+}
+
+// ExtViewSource says "View source"
+// in the language the app shows.
+func ExtViewSource() string {
+	return i18n.Say(func(l string) string { return In(l).ExtViewSource() })
+}
+
+// ExtViewSource says "View source"
+// in the language of msgs.
+func (msgs Messages) ExtViewSource() string {
+	return Catalog.Format(msgs.locale, "extViewSource", nil)
+}
+
+// BoardConfirm says "Confirm"
+// in the language the app shows.
+func BoardConfirm() string {
+	return i18n.Say(func(l string) string { return In(l).BoardConfirm() })
+}
+
+// BoardConfirm says "Confirm"
+// in the language of msgs.
+func (msgs Messages) BoardConfirm() string {
+	return Catalog.Format(msgs.locale, "boardConfirm", nil)
+}
+
+// BoardSelectHint says "↑↓ or 1–{count} to select · Enter to confirm"
+// in the language the app shows.
+func BoardSelectHint(count int) string {
+	return i18n.Say(func(l string) string { return In(l).BoardSelectHint(count) })
+}
+
+// BoardSelectHint says "↑↓ or 1–{count} to select · Enter to confirm"
+// in the language of msgs.
+func (msgs Messages) BoardSelectHint(count int) string {
+	return Catalog.Format(msgs.locale, "boardSelectHint", map[string]any{"count": count})
+}
+
+// ExtBannerClose says "Close"
+// in the language the app shows.
+func ExtBannerClose() string {
+	return i18n.Say(func(l string) string { return In(l).ExtBannerClose() })
+}
+
+// ExtBannerClose says "Close"
+// in the language of msgs.
+func (msgs Messages) ExtBannerClose() string {
+	return Catalog.Format(msgs.locale, "extBannerClose", nil)
+}
+
+// ExtBannerItems says "{count} items"
+// in the language the app shows.
+func ExtBannerItems(count int) string {
+	return i18n.Say(func(l string) string { return In(l).ExtBannerItems(count) })
+}
+
+// ExtBannerItems says "{count} items"
+// in the language of msgs.
+func (msgs Messages) ExtBannerItems(count int) string {
+	return Catalog.Format(msgs.locale, "extBannerItems", map[string]any{"count": count})
+}
+
+// ExtBannerCollapse says "Collapse"
+// in the language the app shows.
+func ExtBannerCollapse() string {
+	return i18n.Say(func(l string) string { return In(l).ExtBannerCollapse() })
+}
+
+// ExtBannerCollapse says "Collapse"
+// in the language of msgs.
+func (msgs Messages) ExtBannerCollapse() string {
+	return Catalog.Format(msgs.locale, "extBannerCollapse", nil)
+}
+
+// ExtBannerShow says "Status ({count})"
+// in the language the app shows.
+func ExtBannerShow(count int) string {
+	return i18n.Say(func(l string) string { return In(l).ExtBannerShow(count) })
+}
+
+// ExtBannerShow says "Status ({count})"
+// in the language of msgs.
+func (msgs Messages) ExtBannerShow(count int) string {
+	return Catalog.Format(msgs.locale, "extBannerShow", map[string]any{"count": count})
+}
+
+// ExtOutdatedNotice says "Extensions changed. Reload to apply."
+// in the language the app shows.
+func ExtOutdatedNotice() string {
+	return i18n.Say(func(l string) string { return In(l).ExtOutdatedNotice() })
+}
+
+// ExtOutdatedNotice says "Extensions changed. Reload to apply."
+// in the language of msgs.
+func (msgs Messages) ExtOutdatedNotice() string {
+	return Catalog.Format(msgs.locale, "extOutdatedNotice", nil)
+}
+
+// ExtOutdatedStreaming says "Extensions changed. Reload after this turn finishes."
+// in the language the app shows.
+func ExtOutdatedStreaming() string {
+	return i18n.Say(func(l string) string { return In(l).ExtOutdatedStreaming() })
+}
+
+// ExtOutdatedStreaming says "Extensions changed. Reload after this turn finishes."
+// in the language of msgs.
+func (msgs Messages) ExtOutdatedStreaming() string {
+	return Catalog.Format(msgs.locale, "extOutdatedStreaming", nil)
+}
+
+// ExtReloadNow says "Reload"
+// in the language the app shows.
+func ExtReloadNow() string {
+	return i18n.Say(func(l string) string { return In(l).ExtReloadNow() })
+}
+
+// ExtReloadNow says "Reload"
+// in the language of msgs.
+func (msgs Messages) ExtReloadNow() string {
+	return Catalog.Format(msgs.locale, "extReloadNow", nil)
+}
+
+// ExtErrorNotice says "Extension {name} ({event}): {error}"
+// in the language the app shows.
+func ExtErrorNotice(name string, event string, error string) string {
+	return i18n.Say(func(l string) string { return In(l).ExtErrorNotice(name, event, error) })
+}
+
+// ExtErrorNotice says "Extension {name} ({event}): {error}"
+// in the language of msgs.
+func (msgs Messages) ExtErrorNotice(name string, event string, error string) string {
+	return Catalog.Format(msgs.locale, "extErrorNotice", map[string]any{"name": name, "event": event, "error": error})
+}
+
+// ComposerExtCommand says "Extension"
+// in the language the app shows.
+func ComposerExtCommand() string {
+	return i18n.Say(func(l string) string { return In(l).ComposerExtCommand() })
+}
+
+// ComposerExtCommand says "Extension"
+// in the language of msgs.
+func (msgs Messages) ComposerExtCommand() string {
+	return Catalog.Format(msgs.locale, "composerExtCommand", nil)
 }
 
 // PiRuntimeGroup says "Pi Core runtime"

@@ -70,6 +70,7 @@ export type {
   McpToolView,
   ExtensionCapability,
   ExtensionDetailView,
+  ExtensionOrigin,
   ExtensionScopeView,
   ExtensionSettingField,
   ExtensionSettingOption,
@@ -88,7 +89,14 @@ export type {
   SkillView,
 } from "./agent-config.js"
 
-export type { ExtensionUiDialog, ExtensionUiRequest, ExtensionUiResponse } from "./extension-ui.js"
+export type {
+  ExtensionDiagnostic,
+  ExtensionUiDialog,
+  ExtensionUiRequest,
+  ExtensionUiResponse,
+  ExtensionUiSnapshot,
+  ExtensionUiWidget,
+} from "./extension-ui.js"
 
 export type {
   PlatformHttpRouteKey,

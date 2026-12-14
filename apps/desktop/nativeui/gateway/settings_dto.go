@@ -186,26 +186,27 @@ type ExtensionSettingField struct {
 }
 
 type ExtensionItem struct {
-	Path         string   `json:"path"`
-	Name         string   `json:"name"`
-	DisplayName  string   `json:"displayName,omitempty"`
-	Description  string   `json:"description,omitempty"`
-	Source       string   `json:"source"`
-	Scope        string   `json:"scope"`
-	PiEnabled    bool     `json:"piEnabled"`
-	Enabled      bool     `json:"enabled"`
-	Loaded       bool     `json:"loaded,omitempty"`
-	Configurable bool     `json:"configurable,omitempty"`
-	Tools        []string `json:"tools,omitempty"`
-	Commands     []string `json:"commands,omitempty"`
-	Error        string   `json:"error,omitempty"`
+	Path         string                `json:"path"`
+	Name         string                `json:"name"`
+	DisplayName  string                `json:"displayName,omitempty"`
+	Description  string                `json:"description,omitempty"`
+	Source       string                `json:"source"`
+	Origin       string                `json:"origin,omitempty"`
+	PiEnabled    *bool                 `json:"piEnabled,omitempty"`
+	Enabled      bool                  `json:"enabled"`
+	Loaded       bool                  `json:"loaded,omitempty"`
+	Configurable bool                  `json:"configurable,omitempty"`
+	Tools        []string              `json:"tools,omitempty"`
+	Commands     []string              `json:"commands,omitempty"`
+	Error        string                `json:"error,omitempty"`
+	Diagnostics  []ExtensionDiagnostic `json:"diagnostics,omitempty"`
 }
 
 type ExtensionScopePayload struct {
-	Dir        string          `json:"dir"`
-	Builtin    []ExtensionItem `json:"builtin"`
-	Extensions []ExtensionItem `json:"extensions"`
-	Inherited  []ExtensionItem `json:"inherited"`
+	PiggyDir string          `json:"piggyDir"`
+	PiDir    string          `json:"piDir"`
+	Piggy    []ExtensionItem `json:"piggy"`
+	Pi       []ExtensionItem `json:"pi"`
 }
 
 type ExtensionCapability struct {
@@ -221,6 +222,7 @@ type ExtensionDetailPayload struct {
 	Tools           []ExtensionCapability   `json:"tools"`
 	Commands        []ExtensionCapability   `json:"commands"`
 	Error           string                  `json:"error,omitempty"`
+	Diagnostics     []ExtensionDiagnostic   `json:"diagnostics,omitempty"`
 	Settings        []ExtensionSettingField `json:"settings,omitempty"`
 	Config          map[string]any          `json:"config,omitempty"`
 	InheritedConfig map[string]any          `json:"inheritedConfig,omitempty"`
@@ -234,14 +236,6 @@ type ExtensionConfigPatchPayload struct {
 	InheritedConfig map[string]any `json:"inheritedConfig,omitempty"`
 	Overridden      []string       `json:"overridden,omitempty"`
 	ConfigFile      string         `json:"configFile,omitempty"`
-}
-
-type CreateExtensionPayload struct {
-	OK    bool   `json:"ok"`
-	Path  string `json:"path,omitempty"`
-	Dir   string `json:"dir,omitempty"`
-	Name  string `json:"name,omitempty"`
-	Error string `json:"error,omitempty"`
 }
 
 type SkillItem struct {

@@ -21,8 +21,8 @@ func viewExtensions(ts *theme.ThemeState, st *State, hub *session.Hub, act Actio
 		st.DataRev.Get()
 		selPath := eui.SelectedPath.Get()
 		if selPath != "" {
-			if item, mode, ok := findExtensionItem(st.Extensions, selPath); ok {
-				viewExtensionDetail(ts, st, hub, act, item, mode)
+			if item, ok := findExtensionItem(st.Extensions, selPath); ok {
+				viewExtensionDetail(ts, st, hub, act, item)
 				return
 			}
 		}
@@ -36,39 +36,30 @@ func viewExtensionsTopActions(st *State, hub *session.Hub, act Actions) {
 		st.DataRev.Get()
 		selPath := eui.SelectedPath.Get()
 		if selPath != "" {
-			if item, mode, ok := findExtensionItem(st.Extensions, selPath); ok {
+			if item, ok := findExtensionItem(st.Extensions, selPath); ok {
 				ui.Row().Style(style.Gap(8), style.Align(style.Center), style.NoShrink(true)).Children(func() {
 					if act.OpenPath != nil {
 						theme.SecondaryButton(locales.ExtOpenLocation()).Key("ext-open-loc:" + item.Path).OnClick(func() {
 							act.OpenPath(filepath.Dir(item.Path))
 						})
 					}
-					if mode != "inherited" {
-						en := ui.NewSignal(item.Enabled)
-						ui.Switch(en, "").
-							Key("ext-detail-en:" + item.Path).
-							Label(extDisplayTitle(item)).
-							Disabled(mode != "builtin" && !item.PiEnabled).
-							OnChange(func() {
-								toggleExtensionEnabled(st, hub, item.Path, en.Peek())
-							})
-					}
+					en := ui.NewSignal(item.Enabled)
+					ui.Switch(en, "").
+						Key("ext-detail-en:" + item.Path).
+						Label(extDisplayTitle(item)).
+						OnChange(func() {
+							toggleExtensionEnabled(st, hub, item.Path, en.Peek())
+						})
 				})
 				return
 			}
 		}
-		ui.Row().Style(style.Gap(6), style.Align(style.Center), style.NoShrink(true)).Children(func() {
-			if act.OpenPath != nil && st.Extensions.Dir != "" {
-				theme.SecondaryButton(locales.ExtOpenDir()).Key("ext-open-dir").OnClick(func() {
-					act.OpenPath(st.Extensions.Dir)
-				})
-			}
-			theme.PrimaryButton(locales.ExtNew()).Key("ext-new-btn").OnClick(func() {
-				eui.CreateName.Set("")
-				eui.CreateError.Set("")
-				eui.CreateOpen.Set(true)
+		if act.OpenPath != nil && st.Extensions.PiggyDir != "" {
+			dir := st.Extensions.PiggyDir
+			theme.SecondaryButton(locales.ExtOpenDir()).Key("ext-open-dir").OnClick(func() {
+				act.OpenPath(dir)
 			})
-		})
+		}
 	})
 }
 
@@ -79,23 +70,18 @@ func viewExtensionsList(ts *theme.ThemeState, st *State, hub *session.Hub) {
 			railSearchField(eui.Query, locales.ExtSearch(), "ext-search")
 			ui.Dynamic(func() {
 				q := strings.ToLower(strings.TrimSpace(eui.Query.Get()))
-				local := filterExtensions(st.Extensions.Extensions, q)
-				inherited := filterExtensions(st.Extensions.Inherited, q)
-				builtin := filterExtensions(st.Extensions.Builtin, q)
+				piggy := filterExtensions(st.Extensions.Piggy, q)
+				pi := filterExtensions(st.Extensions.Pi, q)
 
-				if q != "" && len(local) == 0 && len(inherited) == 0 && len(builtin) == 0 {
+				if q != "" && len(piggy) == 0 && len(pi) == 0 {
 					ui.Text(locales.ExtEmptyMatch()).Style(style.FontSize(13), style.TextColor(style.Palette.TextMuted), style.Padding(8, 2))
 					return
 				}
-
-				if q == "" || len(local) > 0 {
-					extListGroup(ts, st, hub, locales.ExtLocal(), local, "local", locales.ExtEmptyLocal())
+				if q == "" || len(piggy) > 0 {
+					extListGroup(ts, st, hub, locales.ExtGroupPiggy(), st.Extensions.PiggyDir, piggy, locales.ExtEmptyPiggy())
 				}
-				if len(inherited) > 0 {
-					extListGroup(ts, st, hub, locales.ExtInherited(), inherited, "inherited", "")
-				}
-				if len(builtin) > 0 {
-					extListGroup(ts, st, hub, locales.ExtBuiltin(), builtin, "builtin", "")
+				if q == "" || len(pi) > 0 {
+					extListGroup(ts, st, hub, locales.ExtGroupPi(), st.Extensions.PiDir, pi, locales.ExtEmptyPi())
 				}
 			})
 		})
@@ -135,148 +121,243 @@ func extMatchesQuery(item gateway.ExtensionItem, q string) bool {
 	return false
 }
 
-func extListGroup(ts *theme.ThemeState, st *State, hub *session.Hub, title string, list []gateway.ExtensionItem, mode, empty string) {
+func extListGroup(ts *theme.ThemeState, st *State, hub *session.Hub, title, dir string, list []gateway.ExtensionItem, empty string) {
 	var trailing func()
-	if mode == "inherited" {
+	if dir != "" {
 		trailing = func() {
-			theme.SecondaryButton(locales.ExtManageGlobal()).Key("ext-go-global").OnClick(func() {
-				st.SelectScope(hub, "")
-			})
+			ui.Text(dir).Tooltip(dir).Style(
+				style.Font(ts.MonoFont),
+				style.FontSize(11.5),
+				style.TextColor(style.Palette.TextMuted),
+				style.MaxLines(1),
+				style.MinWidth(0),
+			)
 		}
 	}
 	rows := make([]func(), 0, len(list))
 	for _, ext := range list {
 		e := ext
 		rows = append(rows, func() {
-			viewExtListRow(ts, st, hub, e, mode)
+			viewExtListRow(ts, st, hub, e)
 		})
 	}
 	group(title, trailing, rows, empty)
 }
 
-func viewExtListRow(ts *theme.ThemeState, st *State, hub *session.Hub, e gateway.ExtensionItem, mode string) {
-	dotCol := style.Palette.TextMuted.Alpha(0.45)
-	switch {
-	case e.Error != "":
-		dotCol = theme.DangerSolid
-	case mode != "builtin" && !e.PiEnabled:
-		dotCol = theme.WarningSolid
-	case e.Enabled:
-		dotCol = style.Palette.Success
+func extIconName(e gateway.ExtensionItem) string {
+	if e.Origin == "builtin" {
+		return "puzzle"
 	}
-	subtitle := e.Description
+	return "code"
+}
+
+func extIconBox(icon string, size, iconSize, radius float32) {
+	ui.Box().Style(
+		style.Width(size),
+		style.Height(size),
+		style.Radius(radius),
+		style.Background(style.Palette.Background),
+		style.BorderWidth(1),
+		style.BorderColor(theme.BorderSubtle),
+		style.Justify(style.Center),
+		style.Align(style.Center),
+		style.NoShrink(true),
+	).Children(func() {
+		theme.StaticIcon(icon, iconSize, style.Palette.TextMuted)
+	})
+}
+
+func extStateChips(ts *theme.ThemeState, e gateway.ExtensionItem, errMsg string) {
+	if e.Origin == "builtin" {
+		extChip(locales.ExtBuiltinBadge(), style.Palette.TextMuted, style.Palette.SurfaceHover, false, ts)
+	}
+	if extTuiDisabled(e) {
+		extChip(locales.ExtTuiDisabled(), style.Palette.TextMuted, style.Palette.SurfaceHover, false, ts).Tooltip(locales.ExtPiDisabledHint())
+	}
+	if len(e.Diagnostics) > 0 {
+		extChip(locales.ExtDiagCount(len(e.Diagnostics)), theme.WarningSolid, theme.WarningSolid.Alpha(0.12), false, ts).Tooltip(locales.ExtDiagIgnored(extDiagSummary(e.Diagnostics)))
+	}
+	if errMsg != "" {
+		extChip(locales.ExtStatusError(), theme.DangerSolid, theme.DangerSubtle, false, ts)
+	}
+}
+
+func extCapabilityLabel(e gateway.ExtensionItem) string {
+	switch {
+	case len(e.Commands) > 0:
+		return locales.ExtCmdCount(len(e.Commands))
+	case len(e.Tools) > 0:
+		return locales.ExtToolCount(len(e.Tools))
+	case e.Configurable:
+		return locales.ExtTabConfig()
+	}
+	return ""
+}
+
+func viewExtListRow(ts *theme.ThemeState, st *State, hub *session.Hub, e gateway.ExtensionItem) {
+	eui := st.ExtensionsUI
+	expanded := func() bool { return eui.Expanded.Get() == e.Path }
+	subtitle := e.Path
 	subErr := false
 	if e.Error != "" {
-		subtitle = e.Error
+		subtitle = session.FirstLine(e.Error)
 		subErr = true
-	} else if subtitle == "" {
-		subtitle = e.Path
 	}
+	capLabel := extCapabilityLabel(e)
 
-	ui.Row().Key("ext:"+e.Path).Style(
-		style.Width(style.Fill),
-		style.Padding(12, 16),
-		style.Gap(12),
-		style.Align(style.Center),
-		style.Hover(style.Background(theme.HoverBg)),
-	).Children(func() {
-		btn := ui.ButtonBase().Key("ext-open:"+e.Path).Label(extDisplayTitle(e)).Style(
-			style.Grow(1),
-			style.MinWidth(0),
-			style.Cursor(style.CursorPointer),
-		).OnClick(func() {
-			openExtensionDetail(st, hub, e, false)
-		})
-		btn.Children(func() {
-			ui.Row().Style(style.Width(style.Fill), style.Gap(10), style.Align(style.Center)).Children(func() {
-				ui.Box().Style(style.Width(7), style.Height(7), style.Radius(4), style.Background(dotCol), style.NoShrink(true))
-				ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(3)).Children(func() {
-					ui.Row().Style(style.Gap(6), style.Align(style.Center), style.Wrap(true)).Children(func() {
-						ui.Text(extDisplayTitle(e)).Style(style.FontSize(13.5), style.FontWeight(500), style.MaxLines(1))
-						if e.Configurable {
-							extChip(locales.ExtConfigurable(), style.Palette.Accent, style.Palette.Accent.Alpha(0.12), false, ts)
+	ui.Column().Key("ext:" + e.Path).Style(style.Width(style.Fill)).Children(func() {
+		ui.Row().Style(
+			style.Width(style.Fill),
+			style.Padding(12, 16),
+			style.Gap(12),
+			style.Align(style.Center),
+			style.Hover(style.Background(theme.HoverBg)),
+		).Children(func() {
+			head := ui.ButtonBase().Key("ext-head:"+e.Path).Label(extDisplayTitle(e)).Style(
+				style.Grow(1),
+				style.MinWidth(0),
+				style.Cursor(style.CursorPointer),
+			).OnClick(func() {
+				toggleExtensionDrawer(st, hub, e.Path)
+			})
+			head.Children(func() {
+				ui.Row().Style(style.Width(style.Fill), style.Gap(12), style.Align(style.Center)).Children(func() {
+					extIconBox(extIconName(e), 30, 15, 8)
+					ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(3)).Children(func() {
+						ui.Row().Style(style.Gap(6), style.Align(style.Center), style.Wrap(true)).Children(func() {
+							ui.Text(extDisplayTitle(e)).Style(style.FontSize(13.5), style.FontWeight(500), style.MaxLines(1))
+							extStateChips(ts, e, e.Error)
+							if capLabel != "" {
+								extCapabilityTrigger(e, capLabel, expanded)
+							}
+						})
+						subAttrs := []style.Attr{style.FontSize(12), style.MaxLines(1), style.Font(ts.MonoFont), style.TextColor(style.Palette.TextMuted)}
+						if subErr {
+							subAttrs = append(subAttrs, style.TextColor(theme.DangerSolid))
 						}
-						for _, tool := range e.Tools {
-							extChip("tool: "+tool, theme.Cyan, theme.CyanSubtle, true, ts)
-						}
-						for _, cmd := range e.Commands {
-							extChip("/"+cmd, theme.Cyan, theme.CyanSubtle, true, ts)
-						}
+						ui.Text(subtitle).Style(subAttrs...)
 					})
-					subAttrs := []style.Attr{style.FontSize(12), style.MaxLines(1)}
-					if subErr {
-						subAttrs = append(subAttrs, style.Font(ts.MonoFont), style.TextColor(theme.DangerSolid))
-					} else {
-						subAttrs = append(subAttrs, style.TextColor(style.Palette.TextMuted))
-					}
-					ui.Text(subtitle).Style(subAttrs...)
 				})
 			})
+			en := ui.NewSignal(e.Enabled)
+			ui.Switch(en, "").
+				Key("ext-en:" + e.Path).
+				Label(extDisplayTitle(e)).
+				OnChange(func() {
+					toggleExtensionEnabled(st, hub, e.Path, en.Peek())
+				})
 		})
-
-		ui.Row().Style(style.Gap(10), style.Align(style.Center), style.NoShrink(true)).Children(func() {
-			if mode == "inherited" {
-				badge := locales.CommonDisabled()
-				col := style.Palette.TextMuted
-				if e.Enabled {
-					badge = locales.CommonEnabled()
-					col = style.Palette.Success
-				}
-				ui.Text(badge).Style(style.FontSize(12), style.TextColor(col))
-			} else {
-				if mode != "builtin" && !e.PiEnabled {
-					ui.Text(locales.ExtPiDisabledBadge()).Style(style.FontSize(12), style.TextColor(theme.WarningSolid))
-				}
-				en := ui.NewSignal(e.Enabled)
-				ui.Switch(en, "").
-					Key("ext-en:" + e.Path).
-					Label(extDisplayTitle(e)).
-					Disabled(mode != "builtin" && !e.PiEnabled).
-					OnChange(func() {
-						toggleExtensionEnabled(st, hub, e.Path, en.Peek())
-					})
+		ui.Dynamic(func() {
+			if !expanded() {
+				return
 			}
-			theme.StaticIcon("chevron-right", 14, style.Palette.TextMuted)
+			eui.DrawerRev.Get()
+			viewExtDrawer(ts, st, hub, e, eui.drawers[e.Path])
 		})
 	})
 }
 
-func viewExtensionCreateDialog(ts *theme.ThemeState, st *State, hub *session.Hub) {
-	eui := st.ExtensionsUI
-	ui.DialogBase(eui.CreateOpen, func(backdrop, panel ui.Element) {
-		backdrop.Style(style.Background(style.RGBA(0, 0, 0, 0.45)))
-		panel.Style(
-			style.Width(420),
-			style.MaxWidth(style.Percent(90)),
-			style.Padding(20),
-			style.Radius(12),
-			style.Background(style.Palette.Background),
-			style.BorderWidth(1),
-			style.BorderColor(style.Palette.Border),
-			style.Gap(14),
-		).Label(locales.ExtNewTitle())
-		ui.Column().Style(style.Width(style.Fill), style.Gap(12)).Children(func() {
-			ui.Text(locales.ExtNewTitle()).Style(style.FontSize(15), style.FontWeight(600))
-			ui.Text(locales.ExtNewHint()).Style(style.FontSize(12.5), style.TextColor(style.Palette.TextMuted))
-			ui.TextInput(eui.CreateName).
-				Placeholder(locales.ExtNewNamePlaceholder()).
-				OnSubmit(func() {
-					submitCreateExtension(st, hub)
-				}).
-				Key("ext-create-name").
-				Style(style.Width(style.Fill), style.Font(ts.MonoFont), style.FontSize(13))
-			ui.Show(func() bool { return eui.CreateError.Get() != "" }, func() {
-				ui.Text(eui.CreateError).Style(style.FontSize(12), style.TextColor(theme.DangerSolid))
+func extCapabilityTrigger(e gateway.ExtensionItem, label string, expanded func() bool) {
+	dot := style.Palette.TextMuted.Alpha(0.6)
+	if e.Enabled {
+		dot = style.Palette.Success
+	}
+	ui.Row().Style(style.Gap(5), style.Align(style.Center), style.Padding(0, 0, 0, 4), style.NoShrink(true)).Children(func() {
+		ui.Box().Style(style.Width(6), style.Height(6), style.Radius(3), style.Background(dot), style.NoShrink(true))
+		ui.Text(label).Style(style.FontSize(12), style.TextColor(style.Palette.TextMuted))
+		theme.StaticIcon("chevron-down", 12, style.Palette.TextMuted).Style(
+			style.Dynamic(func() style.Attr {
+				if expanded() {
+					return style.Rotate(180)
+				}
+				return style.Rotate(0)
+			}),
+		)
+	})
+}
+
+func viewExtDrawer(ts *theme.ThemeState, st *State, hub *session.Hub, e gateway.ExtensionItem, d *extDrawerState) {
+	ui.Column().Key("ext-drawer:"+e.Path).Style(
+		style.Margin(0, 16, 12, 58),
+		style.Padding(10, 12),
+		style.Gap(10),
+		style.Radius(8),
+		style.Background(style.Palette.Background),
+		style.BorderWidth(1),
+		style.BorderColor(theme.BorderSubtle),
+	).Children(func() {
+		muted := []style.Attr{style.FontSize(12), style.TextColor(style.Palette.TextMuted)}
+		switch {
+		case d == nil || d.Loading:
+			ui.Text(locales.SettingsLoading()).Style(muted...)
+		case d.Err != "":
+			ui.Text(d.Err).Style(style.FontSize(12), style.Font(ts.MonoFont), style.TextColor(theme.DangerSolid))
+		default:
+			detail := d.Detail
+			hasCmds, hasTools := len(detail.Commands) > 0, len(detail.Tools) > 0
+			if hasCmds {
+				extCapabilityList(ts, e.Path, "cmd", locales.ExtCmdCount(len(detail.Commands)), hasTools, "/", detail.Commands)
+			}
+			if hasTools {
+				extCapabilityList(ts, e.Path, "tool", locales.ExtToolCount(len(detail.Tools)), hasCmds, "", detail.Tools)
+			}
+			if n := len(detail.Settings); n > 0 {
+				cfg := ui.ButtonBase().Key("ext-drawer-cfg:" + e.Path).Label(locales.ExtSettingCount(n)).Style(
+					style.Cursor(style.CursorPointer),
+				).OnClick(func() {
+					openExtensionDetail(st, hub, e, false)
+				})
+				cfg.Children(func() {
+					ui.Row().Style(style.Gap(4), style.Align(style.Center)).Children(func() {
+						ui.Text(locales.ExtSettingCount(n)).Style(style.FontSize(12.5), style.TextColor(theme.Cyan))
+						theme.StaticIcon("chevron-right", 12, theme.Cyan)
+					})
+				})
+			}
+			diags := detail.Diagnostics
+			if len(diags) == 0 {
+				diags = e.Diagnostics
+			}
+			if len(diags) > 0 {
+				ui.Divider()
+				ui.Text(locales.ExtDiagIgnored(extDiagSummary(diags))).Style(muted...)
+			}
+		}
+		ui.Row().Style(style.Width(style.Fill), style.Gap(12), style.Align(style.Center)).Children(func() {
+			ui.Text(e.Description).Style(append(muted, style.Grow(1), style.MinWidth(0), style.MaxLines(2))...)
+			src := ui.ButtonBase().Key("ext-drawer-src:"+e.Path).Label(locales.ExtViewSource()).Style(
+				style.Padding(2, 6),
+				style.Radius(6),
+				style.Cursor(style.CursorPointer),
+				style.Hover(style.Background(theme.HoverBg)),
+				style.NoShrink(true),
+			).OnClick(func() {
+				openExtensionDetail(st, hub, e, true)
 			})
-			ui.Row().Style(style.Width(style.Fill), style.Justify(style.End), style.Gap(8)).Children(func() {
-				theme.SecondaryButton(locales.CommonCancel()).Key("ext-create-cancel").OnClick(func() {
-					eui.CreateOpen.Set(false)
-				})
-				theme.PrimaryButton(locales.ExtCreate()).Key("ext-create-submit").Disabled(eui.Creating.Get).OnClick(func() {
-					submitCreateExtension(st, hub)
-				})
+			src.Children(func() {
+				ui.Text(locales.ExtViewSource()).Style(style.FontSize(12), style.TextColor(theme.Cyan))
 			})
 		})
+	})
+}
+
+func extCapabilityList(ts *theme.ThemeState, extPath, kind, heading string, showHeading bool, prefix string, list []gateway.ExtensionCapability) {
+	ui.Column().Style(style.Width(style.Fill), style.Gap(6)).Children(func() {
+		if showHeading {
+			ui.Text(heading).Style(style.FontSize(11.5), style.FontWeight(500), style.TextColor(style.Palette.TextMuted))
+		}
+		for _, c := range list {
+			ui.Row().Key("ext-"+kind+":"+extPath+":"+c.Name).Style(style.Width(style.Fill), style.Gap(10), style.Align(style.Center)).Children(func() {
+				ui.Text(prefix+c.Name).Style(style.Font(ts.MonoFont), style.FontSize(12.5), style.NoShrink(true))
+				ui.Text(c.Description).Tooltip(c.Description).Style(
+					style.FontSize(12),
+					style.TextColor(style.Palette.TextMuted),
+					style.Grow(1),
+					style.MinWidth(0),
+					style.MaxLines(1),
+				)
+			})
+		}
 	})
 }
 

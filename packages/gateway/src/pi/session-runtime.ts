@@ -24,7 +24,7 @@ import {
   type SessionRuntime,
   type SessionRuntimeEvent,
 } from "./runtime-types.js"
-import { ExtensionUiBridge } from "./extension-ui.js"
+import { attributeStack, ExtensionUiBridge, type ExtensionUiDiagnostic } from "./extension-ui.js"
 import { canonicalizePath } from "../system/directory.js"
 import { ExternalAppendCheck } from "./external-append.js"
 import { composePrompt, type AttachmentSink, type PromptImage } from "./attachments.js"
@@ -79,18 +79,31 @@ export class PiHostSession implements SessionRuntime {
   private revision = 0
   private busy: Promise<void> | undefined
   private disposed = false
-  private readonly ui = new ExtensionUiBridge((request) => {
-    if (request.method === "notify" && request.notifyType && request.notifyType !== "info") {
-      this.addNotice({
-        kind: "extension_notice",
-        level: request.notifyType,
-        message: request.message,
-      })
-      return
-    }
+  private readonly ui = new ExtensionUiBridge(
+    (request) => {
+      if (request.method === "notify" && request.notifyType && request.notifyType !== "info") {
+        this.addNotice({
+          kind: "extension_notice",
+          level: request.notifyType,
+          message: request.message,
+        })
+        return
+      }
 
-    this.emit({ type: "extension_ui", request })
-  })
+      this.emit({ type: "extension_ui", request })
+    },
+    () => {
+      if (!this.disposed) this.broadcastSnapshot()
+    },
+    (stack) =>
+      attributeStack(
+        stack,
+        this.session.resourceLoader
+          .getExtensions()
+          .extensions.map((extension) => extension.resolvedPath || extension.path),
+      ),
+  )
+  private loadedExtensionsVersion: number
   private activity: SessionActivity | undefined
   private readonly notices: SystemTranscriptItem[] = []
   private pendingProgress: StreamingProgress[] = []
@@ -109,7 +122,9 @@ export class PiHostSession implements SessionRuntime {
     private readonly events?: EventBus,
     private readonly onSessionInfoChanged?: () => void,
     private readonly openedUnfinished = false,
+    private readonly extensionsVersion: () => number = () => 0,
   ) {
+    this.loadedExtensionsVersion = extensionsVersion()
     this.appendCheck = new ExternalAppendCheck(session.sessionManager)
     this.queue = new MessageQueue(
       session,
@@ -224,7 +239,14 @@ export class PiHostSession implements SessionRuntime {
       queue: this.queue.list(),
       tasks: this.tasks,
       notices: [...this.notices],
+      ...(this.extensionsOutdated() ? { extensionsOutdated: true } : {}),
+      ...this.extensionUiSnapshot(),
     }
+  }
+
+  private extensionUiSnapshot() {
+    const extensionUi = this.ui.snapshot()
+    return extensionUi ? { extensionUi } : {}
   }
 
   getPhase(): SessionPhase {
@@ -341,8 +363,31 @@ export class PiHostSession implements SessionRuntime {
   }
 
   async reload(): Promise<void> {
-    await this.whenIdle(() => this.session.reload())
-    this.broadcastSnapshot()
+    await this.whenIdle(() => this.reloadExtensions())
+  }
+
+  private async reloadExtensions(): Promise<void> {
+    const version = this.extensionsVersion()
+    this.ui.reset()
+
+    try {
+      await this.session.reload()
+      this.loadedExtensionsVersion = version
+    } finally {
+      this.broadcastSnapshot()
+    }
+  }
+
+  extensionsOutdated(): boolean {
+    return this.loadedExtensionsVersion < this.extensionsVersion()
+  }
+
+  extensionsChanged(): void {
+    if (!this.disposed) this.broadcastSnapshot()
+  }
+
+  extensionDiagnostics(): ExtensionUiDiagnostic[] {
+    return this.ui.diagnostics()
   }
 
   private async whenIdle(operation: () => Promise<unknown>): Promise<void> {
@@ -383,7 +428,25 @@ export class PiHostSession implements SessionRuntime {
     await this.session.bindExtensions({
       uiContext: this.ui.context,
       mode: "rpc",
-      onError: (error) => console.error("extension error:", error),
+      commandContextActions: {
+        waitForIdle: () => this.session.waitForIdle(),
+        newSession: async () => ({ cancelled: true }),
+        fork: async () => ({ cancelled: true }),
+        navigateTree: async () => ({ cancelled: true }),
+        switchSession: async () => ({ cancelled: true }),
+        reload: () => this.reloadExtensions(),
+      },
+      onError: (error) => {
+        console.error("extension error:", error)
+
+        if (this.disposed) return
+        this.emit({
+          type: "extension_error",
+          extension: error.extensionPath,
+          event: error.event,
+          error: error.error,
+        })
+      },
     })
   }
 

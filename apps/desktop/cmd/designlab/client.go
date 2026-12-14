@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"slices"
 	"strings"
 	"sync"
@@ -29,6 +30,7 @@ type labSession struct {
 	abort      chan struct{}
 	queue      []gateway.QueuedMessage
 	usage      *gateway.ContextUsageEstimate
+	extUI      *gateway.ExtensionUISnapshot
 }
 
 type labWorld struct {
@@ -94,6 +96,7 @@ func (c *labClient) snapshotLocked(s *labSession) gateway.SessionSnapshot {
 		Transcript:    slices.Clone(s.live),
 		Queue:         slices.Clone(s.queue),
 		Tasks:         slices.Clone(s.tasks),
+		ExtensionUI:   s.extUI,
 	}
 }
 
@@ -680,6 +683,13 @@ func (c *labClient) DoJSON(_ context.Context, method, path string, body any, out
 	}
 	if method != http.MethodGet || out == nil {
 		return nil
+	}
+	if details, ok := c.world.settings[route].(map[string]gateway.ExtensionDetailPayload); ok {
+		u, err := url.Parse(path)
+		if err != nil {
+			return err
+		}
+		return roundTrip(details[u.Query().Get("path")], out)
 	}
 	if v, ok := c.world.settings[route]; ok {
 		return roundTrip(v, out)

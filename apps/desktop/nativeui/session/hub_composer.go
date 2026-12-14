@@ -29,6 +29,7 @@ func (h *Hub) RefreshWorkspaceCommands(cwd, sessionID string) {
 		h.RunUI(func() {
 			h.WorkspaceSkills = resp.Skills
 			h.WorkspacePrompts = resp.Prompts
+			h.WorkspaceExtensions = resp.Extensions
 			h.emitStateChanged()
 		})
 	}()
@@ -359,10 +360,13 @@ func (h *Hub) RunCompact(instructions string) {
 }
 
 func (h *Hub) RunReload() {
-	if h.ActiveSessionID == "" || h.Client == nil {
+	h.ReloadSession(h.ActiveSessionID)
+}
+
+func (h *Hub) ReloadSession(sessionID string) {
+	if sessionID == "" || h.Client == nil {
 		return
 	}
-	sessionID := h.ActiveSessionID
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 		defer cancel()
@@ -377,8 +381,8 @@ func (h *Hub) RunReload() {
 		}
 		if snap != nil {
 			h.RunUI(func() {
+				h.ApplySessionSnapshot(*snap)
 				if h.ActiveSessionID == sessionID {
-					h.ApplySessionSnapshot(*snap)
 					h.RefreshWorkspaceCommands(snap.Cwd, sessionID)
 					h.Notify("info", locales.Reloaded())
 				}

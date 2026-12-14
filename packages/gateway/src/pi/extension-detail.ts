@@ -4,6 +4,7 @@ import type {
   AgentConfigScope,
   ExtensionCapability,
   ExtensionDetailView,
+  ExtensionDiagnostic,
   FileTextResponse,
 } from "@piggy/protocol"
 import { extensionKey } from "../system/extension-allowlist.js"
@@ -41,6 +42,7 @@ export interface LoadedCapabilities {
   tools: ExtensionCapability[]
   commands: ExtensionCapability[]
   error?: string
+  diagnostics?: ExtensionDiagnostic[]
 }
 
 function inside(root: string, target: string): boolean {
@@ -196,6 +198,7 @@ export async function readExtensionDetail(
     tools: loaded?.tools ?? [],
     commands: loaded?.commands ?? [],
     ...(loaded?.error ? { error: loaded.error } : {}),
+    ...(loaded?.diagnostics?.length ? { diagnostics: loaded.diagnostics } : {}),
     ...(settings.length > 0 ? { settings } : {}),
     ...(configSnapshot
       ? {

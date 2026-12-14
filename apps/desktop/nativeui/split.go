@@ -283,6 +283,7 @@ func (w *Workbench) viewMain() {
 					})
 
 					board.ViewUnfinishedTurn(w.themeState, w.board, w.hub)
+					board.ViewExtensionsOutdated(w.themeState, w.board, w.hub)
 					board.ViewExtensionStatus(w.themeState, w.board, w.hub)
 					composer.View(w.themeState, w.composer, w.hub, composer.Actions{
 						HasPickFiles: w.pickFiles != nil,

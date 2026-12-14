@@ -65,8 +65,9 @@ func viewMenuRow(ts *theme.ThemeState, it MenuItem) {
 	default:
 		ui.Text("/"+it.Name).Style(s.FontSize(func() float32 { return ts.FontPx(13) }), s.FontWeight(600), s.SingleLine(true), s.NoShrink(true))
 	}
-	if it.Detail != "" {
-		ui.Text(it.Detail).Style(s.FontSize(func() float32 { return ts.FontPx(12.5) }), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Grow(1), s.MinWidth(0))
+	ui.Text(it.Detail).Style(s.FontSize(func() float32 { return ts.FontPx(12.5) }), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.Grow(1), s.MinWidth(0))
+	if it.Kind == "extension" {
+		ui.Text(locales.ComposerExtCommand()).Style(s.FontSize(func() float32 { return ts.FontPx(11.5) }), s.TextColor(s.Palette.TextMuted), s.SingleLine(true), s.NoShrink(true))
 	}
 }
 

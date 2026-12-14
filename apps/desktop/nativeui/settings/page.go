@@ -107,7 +107,6 @@ func View(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 	viewProjectDeleteConfirm(st, hub, act)
 	viewProviderConfirms(st, hub)
 	viewMcpDeleteConfirm(st, hub)
-	viewExtensionCreateDialog(ts, st, hub)
 }
 
 func viewNav(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
@@ -255,7 +254,7 @@ func viewPane(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions) {
 					if tab == tabExtensions && st.ExtensionsUI != nil {
 						if selPath := st.ExtensionsUI.SelectedPath.Get(); selPath != "" {
 							st.DataRev.Get()
-							if item, _, ok := findExtensionItem(st.Extensions, selPath); ok {
+							if item, ok := findExtensionItem(st.Extensions, selPath); ok {
 								ui.Row().Style(s.Gap(6), s.Align(s.Center), s.MinWidth(0)).Children(func() {
 									back := ui.ButtonBase().Key("ext-back").Label(locales.ExtBackToList()).Style(
 										s.Padding(4, 8),

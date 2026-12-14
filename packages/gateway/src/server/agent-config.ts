@@ -9,11 +9,7 @@ import {
   writeProjectInstruction,
 } from "../pi/project-instructions.js"
 import type { PiHostService } from "../pi/service.js"
-import {
-  createLocalExtension,
-  patchExtensionConfig,
-  readExtensionManifest,
-} from "../pi/extension-config.js"
+import { patchExtensionConfig, readExtensionManifest } from "../pi/extension-config.js"
 import { readExtensionDetail, readExtensionFile } from "../pi/extension-detail.js"
 import { extensionSources, listExtensions } from "../pi/user-extensions.js"
 import { extensionKey } from "../system/extension-allowlist.js"
@@ -68,10 +64,9 @@ function ownServer(deps: AgentConfigDeps, scope: AgentConfigScope, name: string)
   return server
 }
 
-async function knownExtension(deps: AgentConfigDeps, scope: AgentConfigScope, path: string) {
+async function knownExtension(deps: AgentConfigDeps, path: string) {
   const sources = await extensionSources(
-    deps.hostService.agentDir,
-    scope,
+    deps.hostService.extensionDirs,
     deps.hostService.extensionAllowlist.read(),
   )
   const source = sources.find((item) => item.view.path === path)
@@ -84,6 +79,10 @@ async function knownSkill(deps: AgentConfigDeps, scope: AgentConfigScope, path: 
   if (!path || !(await isKnownSkillPath(deps.hostService.agentDir, scope, path)))
     throw new HttpError(403, "FORBIDDEN")
   return path
+}
+
+function workspaceOf(scope: AgentConfigScope): string | undefined {
+  return scope === "global" ? undefined : scope
 }
 
 function toolExposureOf(raw: unknown): Record<string, McpExposure | null> | undefined {
@@ -247,43 +246,22 @@ const agentConfigRoutes = {
   },
 
   "GET /api/v1/platform/extensions": async ({ url, deps }) => {
-    const scope = await scopeOf(url.searchParams.get("scope"), deps)
-    const capabilities = await deps.hostService.extensionCapabilities(
-      scope === "global" ? deps.hostService.agentDir : scope,
-    )
+    const scope = await scopeOf(url.searchParams.get("scope") || "global", deps)
+    const capabilities = await deps.hostService.extensionCapabilities(workspaceOf(scope))
     return listExtensions(
-      deps.hostService.agentDir,
-      scope,
+      deps.hostService.extensionDirs,
       deps.hostService.extensionAllowlist.read(),
-      { locale: text(url.searchParams.get("locale")), capabilities },
+      {
+        locale: text(url.searchParams.get("locale")),
+        capabilities,
+      },
     )
-  },
-
-  "POST /api/v1/platform/extensions": async (ctx) => {
-    const payload = await ctx.json()
-    const scope = await scopeOf(payload.scope, ctx.deps)
-
-    try {
-      const created = await createLocalExtension(
-        ctx.deps.hostService.agentDir,
-        scope,
-        text(payload.name),
-      )
-
-      await ctx.deps.hostService.extensionAllowlist.set(created.path, true)
-      changed(ctx.deps, scope)
-      return { ok: true as const, ...created }
-    } catch (error) {
-      return { ok: false as const, error: error instanceof Error ? error.message : String(error) }
-    }
   },
 
   "GET /api/v1/platform/extensions/detail": async ({ url, deps }) => {
-    const scope = await scopeOf(url.searchParams.get("scope"), deps)
-    const source = await knownExtension(deps, scope, text(url.searchParams.get("path")))
-    const loaded = await deps.hostService.extensionCapabilities(
-      scope === "global" ? deps.hostService.agentDir : scope,
-    )
+    const scope = await scopeOf(url.searchParams.get("scope") || "global", deps)
+    const source = await knownExtension(deps, text(url.searchParams.get("path")))
+    const loaded = await deps.hostService.extensionCapabilities(workspaceOf(scope))
     return readExtensionDetail(
       source,
       text(url.searchParams.get("locale")),
@@ -295,7 +273,7 @@ const agentConfigRoutes = {
   "PATCH /api/v1/platform/extensions/config": async (ctx) => {
     const payload = await ctx.json()
     const scope = await scopeOf(payload.scope, ctx.deps)
-    const source = await knownExtension(ctx.deps, scope, text(payload.path))
+    const source = await knownExtension(ctx.deps, text(payload.path))
 
     if (!payload.values || typeof payload.values !== "object" || Array.isArray(payload.values))
       throw new HttpError(400, "INVALID_REQUEST")
@@ -312,12 +290,12 @@ const agentConfigRoutes = {
       manifest.settings,
     )
 
+    ctx.deps.hostService.extensionsChanged()
     return { ok: true as const, ...snapshot }
   },
 
   "GET /api/v1/platform/extensions/file": async ({ url, deps }) => {
-    const scope = await scopeOf(url.searchParams.get("scope"), deps)
-    const source = await knownExtension(deps, scope, text(url.searchParams.get("path")))
+    const source = await knownExtension(deps, text(url.searchParams.get("path")))
     const result = await readExtensionFile(source, url.searchParams.get("file") ?? "")
 
     if (result.status !== 200)
@@ -327,18 +305,15 @@ const agentConfigRoutes = {
 
   "PATCH /api/v1/platform/extensions/enabled": async (ctx) => {
     const payload = await ctx.json()
-    const scope = await scopeOf(payload.scope, ctx.deps)
-    const path = text(payload.path)
 
     if (typeof payload.enabled !== "boolean") throw new HttpError(400, "INVALID_REQUEST")
-    const allowlist = ctx.deps.hostService.extensionAllowlist
-    const view = await listExtensions(ctx.deps.hostService.agentDir, scope, allowlist.read())
-
-    const item = [...view.extensions, ...view.builtin].find((entry) => entry.path === path)
-
-    if (!item) throw new HttpError(403, "FORBIDDEN")
-    await allowlist.set(path, payload.enabled, item.scope === "builtin")
-    changed(ctx.deps, scope)
+    const source = await knownExtension(ctx.deps, text(payload.path))
+    await ctx.deps.hostService.extensionAllowlist.set(
+      source.view.path,
+      payload.enabled,
+      source.view.origin !== "pi",
+    )
+    ctx.deps.hostService.extensionsChanged()
     return { ok: true as const }
   },
 

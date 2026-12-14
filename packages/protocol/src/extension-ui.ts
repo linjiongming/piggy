@@ -27,7 +27,7 @@ export type ExtensionUiRequest =
       widgetPlacement?: "aboveEditor" | "belowEditor"
     }
   | { id: string; method: "setTitle"; title: string }
-  | { id: string; method: "set_editor_text"; text: string }
+  | { id: string; method: "set_editor_text"; text: string; mode?: "replace" | "insert" }
 
 /** 对话框类请求的回答；照 pi RPC 的 extension_ui_response。 */
 export type ExtensionUiResponse =
@@ -39,3 +39,23 @@ export type ExtensionUiDialog = Extract<
   ExtensionUiRequest,
   { method: "select" | "confirm" | "input" | "editor" }
 >
+
+export interface ExtensionUiWidget {
+  key: string
+  lines: string[]
+  placement?: "aboveEditor" | "belowEditor"
+}
+
+export interface ExtensionUiSnapshot {
+  title?: string
+  workingMessage?: string
+  statuses: Record<string, string>
+  widgets: ExtensionUiWidget[]
+  dialogs: ExtensionUiDialog[]
+}
+
+export interface ExtensionDiagnostic {
+  api: string
+  count: number
+  note: string
+}

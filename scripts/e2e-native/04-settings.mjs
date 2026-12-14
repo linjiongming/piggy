@@ -60,17 +60,25 @@ export async function runSettingsScenario(binPath) {
         await app.waitForKey("mcp-rail")
 
         await app.pressKey("stab:extensions")
-        await app.waitForText("内置扩展")
+        await app.waitForText("Piggy 扩展")
+        await app.waitForText("Pi 扩展")
         await app.waitForText("自动重命名会话")
         const extNodes = await app.getNodes()
-        const autoRenameBtn = extNodes.find(
+        assert.ok(
+          !extNodes.some((n) => n.key === "ext-new-btn"),
+          "new extension button should not be present",
+        )
+        const autoRenameHead = extNodes.find(
           (n) =>
             typeof n.key === "string" &&
-            n.key.startsWith("ext-open:") &&
+            n.key.startsWith("ext-head:") &&
             n.key.includes("auto-rename"),
         )
-        assert.ok(autoRenameBtn, "auto-rename extension row button should exist")
-        await app.pressKey(autoRenameBtn.key)
+        assert.ok(autoRenameHead, "auto-rename extension row header should exist")
+        await app.pressKey(autoRenameHead.key)
+        const drawerCfgKey = autoRenameHead.key.replace("ext-head:", "ext-drawer-cfg:")
+        await app.waitForKey(drawerCfgKey)
+        await app.pressKey(drawerCfgKey)
         await app.waitForText("触发时机")
         await app.waitForKey("ext-back")
         await app.clickText("说明")
@@ -78,7 +86,7 @@ export async function runSettingsScenario(binPath) {
         await app.clickText("源码")
         await app.waitForKey("ext-open-file")
         await app.pressKey("ext-back")
-        await app.waitForText("内置扩展")
+        await app.waitForText("Piggy 扩展")
 
         await app.pressKey("stab:skills")
         await app.waitForText("启用技能斜杠命令")

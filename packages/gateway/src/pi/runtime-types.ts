@@ -51,6 +51,7 @@ export type SessionRuntimeEvent =
   | { type: "progress"; progress: TranscriptProgress }
   | { type: "error"; error: GatewayError }
   | { type: "extension_ui"; request: ExtensionUiRequest }
+  | { type: "extension_error"; extension: string; event: string; error: string }
 
 export interface SessionRuntime {
   snapshot(): SessionSnapshot | Promise<SessionSnapshot>

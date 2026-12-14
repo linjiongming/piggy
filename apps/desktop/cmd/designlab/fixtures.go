@@ -228,20 +228,23 @@ func withAwaiting(m gateway.SessionMetadata) gateway.SessionMetadata {
 }
 
 func extensionSession() *labSession {
-	s := &labSession{
+	return &labSession{
 		meta: meta("s-ext", "扩展弹板与状态栏", labCwdOther, 8),
 		history: []gateway.TranscriptItem{
 			userAt("ext-u1", ts(30), "部署到预发环境"),
-			assistantAt("ext-a1", ts(31), text("部署扩展需要你确认。")),
+			assistantAt("ext-a1", ts(31), text("部署扩展需要你选择目标环境。")),
+		},
+		extUI: &gateway.ExtensionUISnapshot{
+			Statuses: map[string]string{"deploy": "部署中 · 2/5", "lint": "lint ✓"},
+			Widgets: []gateway.ExtensionUIWidget{
+				{Key: "deploy", Lines: []string{"构建镜像 ✓", "推送镜像 …"}, Placement: "aboveEditor"},
+			},
+			Dialogs: []gateway.ExtensionUIRequest{
+				{ID: "ext-select-target", Method: "select", Title: "部署到哪个环境？", Options: []string{"staging", "preview", "production"}},
+				{ID: "ext-confirm-staging", Method: "confirm", Title: "部署到 staging？", Message: "将覆盖当前 staging 上的 v0.2.1。"},
+			},
 		},
 	}
-	s.onAttach = func(c *labClient, id string) {
-		status := "部署中 · 2/5"
-		c.emit(gateway.ServerEvent{Type: "extension_ui_request", SessionID: id, Request: &gateway.ExtensionUIRequest{ID: "ext-status", Method: "setStatus", StatusKey: "deploy", StatusText: &status}})
-		c.emit(gateway.ServerEvent{Type: "extension_ui_request", SessionID: id, Request: &gateway.ExtensionUIRequest{ID: "ext-widget", Method: "setWidget", WidgetKey: "deploy", WidgetLines: []string{"构建镜像 ✓", "推送镜像 …"}, WidgetPlacement: "aboveEditor"}})
-		c.emit(gateway.ServerEvent{Type: "extension_ui_request", SessionID: id, Request: &gateway.ExtensionUIRequest{ID: fmt.Sprintf("ext-confirm-%d", time.Now().UnixNano()), Method: "confirm", Title: "部署到 staging？", Message: "将覆盖当前 staging 上的 v0.2.1。"}})
-	}
-	return s
 }
 
 func retrySession() *labSession {
@@ -460,16 +463,76 @@ func labSettings() map[string]any {
 			"linear":     map[string]any{"status": "disabled"},
 			"filesystem": map[string]any{"status": "error", "error": "spawn npx ENOENT"},
 		}},
-		"/api/v1/platform/extensions": gateway.ExtensionScopePayload{
-			Builtin:    []gateway.ExtensionItem{{Path: "builtin:ask", Name: "ask-user-question", Source: "builtin", Scope: "global", PiEnabled: true, Enabled: true}},
-			Extensions: []gateway.ExtensionItem{{Path: `C:\Users\lab\.pi\extensions\deploy.ts`, Name: "deploy", Source: "local", Scope: "global", PiEnabled: true, Enabled: true}, {Path: `C:\Users\lab\.pi\extensions\lint.ts`, Name: "lint", Source: "local", Scope: "global", PiEnabled: true, Enabled: false}},
-		},
+		"/api/v1/platform/extensions":        extensionScopeFixture(),
+		"/api/v1/platform/extensions/detail": extensionDetailFixtures(),
 		"/api/v1/platform/skill-settings": gateway.SkillScopePayload{
 			Skills:              []gateway.SkillItem{{Name: "show-me", Description: "用图解释当前话题", FilePath: `C:\Users\lab\.pi\skills\show-me\SKILL.md`, Enabled: true}, {Name: "grill-me", Description: "追问计划", FilePath: `C:\Users\lab\.pi\skills\grill-me\SKILL.md`, Enabled: false}},
 			EnableSkillCommands: true,
 		},
 		"/api/v1/platform/prompt-settings": gateway.PromptScopePayload{
 			Prompts: []gateway.PromptTemplateItem{{Name: "review", Description: "审查当前改动", FilePath: `C:\Users\lab\.pi\prompts\review.md`, Enabled: true}},
+		},
+	}
+}
+
+func extensionScopeFixture() gateway.ExtensionScopePayload {
+	piOff := false
+	return gateway.ExtensionScopePayload{
+		PiggyDir: `C:\Users\lab\.piggy\extensions`,
+		PiDir:    `C:\Users\lab\.pi\agent\extensions`,
+		Piggy: []gateway.ExtensionItem{
+			{Path: `C:\Users\lab\.piggy\extensions\deploy\index.ts`, Name: "deploy", DisplayName: "Deploy", Description: "一键部署到预发与生产环境", Source: "local", Origin: "piggy", Enabled: true, Loaded: true, Configurable: true, Commands: []string{"deploy", "rollback"}, Tools: []string{"deploy_status"}},
+			{Path: `C:\Users\lab\.piggy\extensions\release-notes.ts`, Name: "release-notes", Description: "根据提交生成发布说明", Source: "local", Origin: "piggy", Enabled: true, Error: "TypeError: cannot read properties of undefined (reading 'tag')\n    at release-notes.ts:42:17"},
+			{Path: "builtin:auto-rename", Name: "auto-rename", DisplayName: "自动命名会话", Description: "首轮回复后按内容为会话命名", Source: "builtin", Origin: "builtin", Enabled: true, Loaded: true, Configurable: true},
+		},
+		Pi: []gateway.ExtensionItem{
+			{Path: `C:\Users\lab\.pi\agent\extensions\lint.ts`, Name: "lint", Description: "保存后运行 lint 并回报问题", Source: "local", Origin: "pi", PiEnabled: &piOff, Enabled: true, Loaded: true, Tools: []string{"lint_run", "lint_fix"}, Diagnostics: []gateway.ExtensionDiagnostic{{API: "ctx.ui.setFooter", Count: 3, Note: "TUI only"}, {API: "ctx.ui.custom", Count: 1}}},
+			{Path: `C:\Users\lab\.pi\agent\extensions\todo.ts`, Name: "todo", Description: "在会话里维护待办清单", Source: "local", Origin: "pi", Enabled: false, Commands: []string{"todo"}},
+		},
+	}
+}
+
+func extensionDetailFixtures() map[string]gateway.ExtensionDetailPayload {
+	return map[string]gateway.ExtensionDetailPayload{
+		`C:\Users\lab\.piggy\extensions\deploy\index.ts`: {
+			Readme: "# Deploy\n\n一键部署到预发与生产环境。",
+			Files:  []string{"README.md", "index.ts", "package.json"},
+			Entry:  "index.ts",
+			Loaded: true,
+			Commands: []gateway.ExtensionCapability{
+				{Name: "deploy", Description: "构建并部署到指定环境"},
+				{Name: "rollback", Description: "回滚到上一个版本"},
+			},
+			Tools: []gateway.ExtensionCapability{{Name: "deploy_status", Description: "查询当前部署进度"}},
+			Settings: []gateway.ExtensionSettingField{
+				{Key: "target", Type: "select", Title: "默认环境", Default: "staging", Options: []gateway.ExtensionSettingOption{{Value: "staging", Label: "staging"}, {Value: "production", Label: "production"}}},
+				{Key: "confirm", Type: "boolean", Title: "部署前确认", Default: true},
+			},
+			Config: map[string]any{"target": "staging", "confirm": true},
+		},
+		`C:\Users\lab\.piggy\extensions\release-notes.ts`: {
+			Files: []string{"release-notes.ts"},
+			Entry: "release-notes.ts",
+			Error: "TypeError: cannot read properties of undefined (reading 'tag')",
+		},
+		"builtin:auto-rename": {
+			Loaded:   true,
+			Settings: []gateway.ExtensionSettingField{{Key: "model", Type: "model", Title: "命名模型"}},
+		},
+		`C:\Users\lab\.pi\agent\extensions\lint.ts`: {
+			Files:  []string{"lint.ts"},
+			Entry:  "lint.ts",
+			Loaded: true,
+			Tools: []gateway.ExtensionCapability{
+				{Name: "lint_run", Description: "对改动文件运行 lint"},
+				{Name: "lint_fix", Description: "自动修复可修复的问题"},
+			},
+			Diagnostics: []gateway.ExtensionDiagnostic{{API: "ctx.ui.setFooter", Count: 3, Note: "TUI only"}, {API: "ctx.ui.custom", Count: 1}},
+		},
+		`C:\Users\lab\.pi\agent\extensions\todo.ts`: {
+			Files:    []string{"todo.ts"},
+			Entry:    "todo.ts",
+			Commands: []gateway.ExtensionCapability{{Name: "todo", Description: "查看或编辑待办"}},
 		},
 	}
 }

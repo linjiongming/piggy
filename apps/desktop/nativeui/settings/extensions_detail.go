@@ -20,7 +20,7 @@ func extCodeEditorTheme(t *ui.Theme) *editor.Theme {
 	return ct
 }
 
-func viewExtensionDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, item gateway.ExtensionItem, mode string) {
+func viewExtensionDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act Actions, item gateway.ExtensionItem) {
 	eui := st.ExtensionsUI
 	ui.Column().Key("ext-detail:"+item.Path).Style(
 		s.Width(s.Fill),
@@ -37,15 +37,19 @@ func viewExtensionDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act 
 				errMsg = detail.Error
 			}
 			loaded := item.Loaded
+			diags := item.Diagnostics
 			if detail != nil {
 				loaded = detail.Loaded
+				if len(detail.Diagnostics) > 0 {
+					diags = detail.Diagnostics
+				}
 			}
-			viewExtDetailHeader(ts, item, mode, loaded, errMsg, detail)
-			if !item.PiEnabled && mode != "builtin" {
-				viewExtBanner("triangle-alert", locales.ExtPiDisabledHint(), theme.WarningSolid, theme.WarningSolid.Alpha(0.10), theme.WarningSolid.Alpha(0.35), false, ts)
-			}
+			viewExtDetailHeader(ts, item, loaded, errMsg)
 			if errMsg != "" {
 				viewExtBanner("circle-alert", errMsg, theme.DangerSolid, theme.DangerSubtle, theme.DangerSolid.Alpha(0.35), true, ts)
+			}
+			if len(diags) > 0 {
+				ui.Text(locales.ExtDiagIgnored(extDiagSummary(diags))).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.Padding(0, 24, 0, 0))
 			}
 		})
 
@@ -94,50 +98,16 @@ func viewExtensionDetail(ts *theme.ThemeState, st *State, hub *session.Hub, act 
 	})
 }
 
-func viewExtDetailHeader(ts *theme.ThemeState, item gateway.ExtensionItem, mode string, loaded bool, errMsg string, detail *gateway.ExtensionDetailPayload) {
-	iconName := "code"
-	if mode == "builtin" {
-		iconName = "puzzle"
-	}
-	scopeLabel := locales.ExtScopeGlobal()
-	switch mode {
-	case "builtin":
-		scopeLabel = locales.ExtBuiltinBadge()
-	case "inherited":
-		scopeLabel = locales.ExtInheritedBadge()
-	default:
-		if item.Scope == "project" {
-			scopeLabel = locales.ExtScopeProject()
-		}
-	}
-	statusLabel, statusFg, statusBg := extStatusStyle(item.Enabled, item.PiEnabled, loaded, errMsg)
-
+func viewExtDetailHeader(ts *theme.ThemeState, item gateway.ExtensionItem, loaded bool, errMsg string) {
 	ui.Row().Style(s.Width(s.Fill), s.Gap(12), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-		ui.Box().Style(
-			s.Width(38),
-			s.Height(38),
-			s.Radius(9),
-			s.Background(theme.SurfaceCard),
-			s.BorderWidth(1),
-			s.BorderColor(s.Palette.Border),
-			s.Justify(s.Center),
-			s.Align(s.Center),
-			s.NoShrink(true),
-		).Children(func() {
-			theme.StaticIcon(iconName, 17, s.Palette.Accent)
-		})
+		extIconBox(extIconName(item), 38, 17, 9)
 		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(3)).Children(func() {
 			ui.Row().Style(s.Width(s.Fill), s.Gap(6), s.Align(s.Center), s.Wrap(true)).Children(func() {
 				ui.Text(extDisplayTitle(item)).Style(s.FontSize(15), s.FontWeight(600), s.SingleLine(true))
-				extChip(scopeLabel, s.Palette.TextMuted, s.Palette.SurfaceHover, false, ts)
-				extChip(statusLabel, statusFg, statusBg, false, ts)
-				if detail != nil {
-					for _, tool := range detail.Tools {
-						extChip("tool: "+tool.Name, theme.Cyan, theme.CyanSubtle, true, ts)
-					}
-					for _, cmd := range detail.Commands {
-						extChip("/"+cmd.Name, theme.Cyan, theme.CyanSubtle, true, ts)
-					}
+				extStateChips(ts, item, errMsg)
+				if errMsg == "" {
+					statusLabel, statusFg, statusBg := extStatusStyle(item.Enabled, loaded)
+					extChip(statusLabel, statusFg, statusBg, false, ts)
 				}
 			})
 			ui.Text(item.Path).Style(s.Font(ts.MonoFont), s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
@@ -145,13 +115,7 @@ func viewExtDetailHeader(ts *theme.ThemeState, item gateway.ExtensionItem, mode 
 	})
 }
 
-func extStatusStyle(enabled, piEnabled, loaded bool, errMsg string) (string, s.Color, s.Color) {
-	if errMsg != "" {
-		return locales.ExtStatusError(), theme.DangerSolid, theme.DangerSubtle
-	}
-	if !piEnabled {
-		return locales.ExtPiDisabledBadge(), theme.WarningSolid, theme.WarningSolid.Alpha(0.12)
-	}
+func extStatusStyle(enabled, loaded bool) (string, s.Color, s.Color) {
 	if !enabled {
 		return locales.ExtStatusDisabled(), s.Palette.TextMuted, s.Palette.SurfaceHover
 	}
@@ -161,7 +125,7 @@ func extStatusStyle(enabled, piEnabled, loaded bool, errMsg string) (string, s.C
 	return locales.ExtStatusUnloaded(), s.Palette.TextMuted, s.Palette.SurfaceHover
 }
 
-func extChip(text string, fg, bg s.Color, mono bool, ts *theme.ThemeState) {
+func extChip(text string, fg, bg s.Color, mono bool, ts *theme.ThemeState) ui.Element {
 	attrs := []s.Attr{
 		s.FontSize(11.5),
 		s.FontWeight(500),
@@ -170,7 +134,7 @@ func extChip(text string, fg, bg s.Color, mono bool, ts *theme.ThemeState) {
 	if mono && ts != nil {
 		attrs = append(attrs, s.Font(ts.MonoFont))
 	}
-	ui.Box().Style(
+	return ui.Box().Style(
 		s.Padding(2, 7),
 		s.Radius(6),
 		s.Background(bg),

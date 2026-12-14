@@ -16,31 +16,35 @@ type ActiveSnapshot struct {
 }
 
 type State struct {
-	Answers       map[string][]session.BoardAnswer
-	Step          map[string]int
-	Done          map[string]bool
-	Custom        *ui.Signal[string]
-	InputKey      string
-	FocusIdx      *ui.Signal[int]
-	Active        *ui.Signal[ActiveSnapshot]
-	Rev           *ui.Signal[uint64]
-	ExtRev        *ui.Signal[uint64]
-	hasExtInfo    *ui.Signal[bool]
-	hasUnfinished *ui.Signal[bool]
+	Answers        map[string][]session.BoardAnswer
+	Step           map[string]int
+	Done           map[string]bool
+	Custom         *ui.Signal[string]
+	InputKey       string
+	FocusIdx       *ui.Signal[int]
+	Active         *ui.Signal[ActiveSnapshot]
+	Rev            *ui.Signal[uint64]
+	Banner         *ui.Signal[Banner]
+	BannerExpanded *ui.Signal[bool]
+	Outdated       *ui.Signal[Outdated]
+	dismissed      map[string]string
+	hasUnfinished  *ui.Signal[bool]
 }
 
 func NewState() *State {
 	return &State{
-		Answers:       make(map[string][]session.BoardAnswer),
-		Step:          make(map[string]int),
-		Done:          make(map[string]bool),
-		Custom:        ui.NewSignal(""),
-		FocusIdx:      ui.NewSignal(0),
-		Active:        ui.NewSignalFunc(ActiveSnapshot{}, nil),
-		Rev:           ui.NewSignal(uint64(0)),
-		ExtRev:        ui.NewSignal(uint64(0)),
-		hasExtInfo:    ui.NewSignal(false),
-		hasUnfinished: ui.NewSignal(false),
+		Answers:        make(map[string][]session.BoardAnswer),
+		Step:           make(map[string]int),
+		Done:           make(map[string]bool),
+		Custom:         ui.NewSignal(""),
+		FocusIdx:       ui.NewSignal(0),
+		Active:         ui.NewSignalFunc(ActiveSnapshot{}, nil),
+		Rev:            ui.NewSignal(uint64(0)),
+		Banner:         ui.NewSignalFunc(Banner{}, sameBanner),
+		BannerExpanded: ui.NewSignal(false),
+		Outdated:       ui.NewSignal(Outdated{}),
+		dismissed:      make(map[string]string),
+		hasUnfinished:  ui.NewSignal(false),
 	}
 }
 
@@ -65,12 +69,12 @@ func (s *State) SyncHub(hub *session.Hub) {
 			s.SyncStepInput(b, step)
 		}
 	}
-	hasExt := len(hub.ExtStatus) > 0 || len(hub.ExtWidgets) > 0
-	s.hasExtInfo.Set(hasExt)
 	s.hasUnfinished.Set(hub.ActiveExternalTurn() && hub.ActiveSessionID != "")
-	if hasExt {
-		s.ExtRev.Update(func(v uint64) uint64 { return v + 1 })
-	}
+	s.Outdated.Set(Outdated{
+		Show: hub.ExtensionsOutdated && hub.ActiveSessionID != "",
+		Busy: hub.CurrentPhase() != "idle",
+	})
+	s.syncBanner(hub.ActiveSessionID, BannerItems(hub.ExtWidgets, hub.ExtStatus))
 }
 
 func (s *State) HasActive() bool {

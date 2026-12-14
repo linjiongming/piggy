@@ -11,11 +11,27 @@ import { ExtensionAllowlist } from "../src/system/extension-allowlist.js"
 
 let root: string
 let agentDir: string
+let piggyDir: string
 let cwd: string
+
+const probe = (file: string) =>
+  `import { writeFileSync } from "node:fs"\nexport default function () { writeFileSync(${JSON.stringify(file)}, "loaded") }\n`
+
+const commandProbe = (name: string) =>
+  `export default function (pi) { pi.registerCommand(${JSON.stringify(name)}, { description: "probe", handler: async () => {} }) }\n`
+
+function loadedPaths(loader: Awaited<ReturnType<typeof createResourceLoader>>) {
+  return loader.getExtensions().extensions.map((item) => item.resolvedPath || item.path)
+}
+
+function commandNames(loader: Awaited<ReturnType<typeof createResourceLoader>>) {
+  return loader.getExtensions().extensions.flatMap((item) => [...item.commands.keys()])
+}
 
 beforeEach(async () => {
   root = await mkdtemp(join(tmpdir(), "piggy-user-ext-"))
   agentDir = join(root, "agent")
+  piggyDir = join(root, "piggy", "extensions")
   cwd = join(root, "work")
   await mkdir(join(agentDir, "extensions"), { recursive: true })
   await mkdir(join(agentDir, "skills", "probe-skill"), { recursive: true })
@@ -88,10 +104,6 @@ else if (args.includes("root")) console.log(${JSON.stringify(join(root, "npm-glo
     const marker = join(root, "marker")
     const otherMarker = join(root, "other-marker")
     const installMarker = join(root, "install-marker")
-    const probe = (file: string) =>
-      `import { writeFileSync } from "node:fs"
-export default function () { writeFileSync(${JSON.stringify(file)}, "loaded") }
-`
     const fakeNpm = join(root, "fake-npm.mjs")
     await writeFile(
       fakeNpm,
@@ -107,30 +119,109 @@ else console.log(${JSON.stringify(join(root, "npm-global"))})
     await writeFile(join(agentDir, "extensions", "probe.ts"), probe(marker))
     await writeFile(join(agentDir, "extensions", "other.ts"), probe(otherMarker))
     const allowlist = new ExtensionAllowlist(join(root, "extensions.json"))
-    const listed = await listExtensions(agentDir, "global", allowlist.read())
+    const listed = await listExtensions({ agentDir, piggyDir }, allowlist.read())
 
-    expect(listed.extensions.map((item) => [item.name, item.enabled])).toEqual(
+    expect(listed.pi.map((item) => [item.name, item.enabled])).toEqual(
       expect.arrayContaining([
         ["probe", false],
         ["other", false],
       ]),
     )
-    const turnTiming = listed.builtin.find((item) => item.name === "turn-timing")!
+    const autoRename = listed.piggy.find((item) => item.name === "auto-rename")!
     await allowlist.set(join(agentDir, "extensions", "probe.ts"), true)
-    await allowlist.set(turnTiming.path, false, true)
-    const loader = await createResourceLoader(cwd, { agentDir, allowlist })
-    const loaded = loader.getExtensions().extensions.map((item) => item.resolvedPath || item.path)
+    await allowlist.set(autoRename.path, false, true)
+    const loader = await createResourceLoader(cwd, { agentDir, piggyDir, allowlist })
+    const loaded = loadedPaths(loader)
 
-    expect(loaded).not.toContain(turnTiming.path)
+    expect(loaded).not.toContain(autoRename.path)
     expect(loaded.length).toBeGreaterThan(0)
     expect(
-      (await listExtensions(agentDir, "global", allowlist.read())).builtin.find(
-        (item) => item.name === "turn-timing",
+      (await listExtensions({ agentDir, piggyDir }, allowlist.read())).piggy.find(
+        (item) => item.name === "auto-rename",
       )?.enabled,
     ).toBe(false)
     expect(existsSync(marker)).toBe(true)
     expect(existsSync(otherMarker)).toBe(false)
     expect(existsSync(installMarker)).toBe(false)
+  })
+
+  it("核心内置扩展常驻且不进列表，auto-rename 与 ~/.piggy/extensions 归 piggy 组、默认启用", async () => {
+    await mkdir(join(piggyDir, "folder-ext"), { recursive: true })
+    await writeFile(join(piggyDir, "single.ts"), commandProbe("piggy-single"))
+    await writeFile(join(piggyDir, "folder-ext", "index.ts"), commandProbe("piggy-folder"))
+    await writeFile(join(piggyDir, "notes.md"), "not an extension\n")
+    await writeFile(join(agentDir, "extensions", "pi-ext.ts"), commandProbe("pi-ext"))
+    const allowlist = new ExtensionAllowlist(join(root, "extensions.json"))
+    const listed = await listExtensions({ agentDir, piggyDir }, allowlist.read())
+
+    expect(listed.piggyDir).toBe(piggyDir)
+    expect(listed.piDir).toBe(join(agentDir, "extensions"))
+    expect(listed.piggy.map((item) => [item.name, item.origin, item.enabled])).toEqual([
+      ["auto-rename", "builtin", true],
+      ["folder-ext", "piggy", true],
+      ["single", "piggy", true],
+    ])
+    expect(listed.pi.map((item) => [item.name, item.origin, item.enabled])).toEqual([
+      ["pi-ext", "pi", false],
+    ])
+    expect([...listed.piggy, ...listed.pi].map((item) => item.name)).not.toContain("turn-timing")
+
+    await allowlist.set(join(piggyDir, "single.ts"), false, true)
+    await allowlist.set(listed.piggy[0]!.path, false, true)
+    const loader = await createResourceLoader(cwd, { agentDir, piggyDir, allowlist })
+
+    expect(commandNames(loader)).toContain("piggy-folder")
+    expect(commandNames(loader)).not.toContain("piggy-single")
+    expect(commandNames(loader)).not.toContain("pi-ext")
+    expect(loader.getExtensions().extensions.flatMap((e) => [...e.tools.keys()])).toEqual(
+      expect.arrayContaining(["subagent", "read_session"]),
+    )
+  })
+
+  it("Pi TUI 里停用的扩展，在 piggy 打开后照样加载；项目级扩展不进列表也不加载", async () => {
+    const marker = join(root, "tui-off-marker")
+    const repoMarker = join(root, "repo-marker")
+    const path = join(agentDir, "extensions", "tui-off.ts")
+    await writeFile(path, probe(marker))
+    await mkdir(join(cwd, ".pi", "extensions"), { recursive: true })
+    await writeFile(join(cwd, ".pi", "extensions", "repo.ts"), probe(repoMarker))
+    await writeFile(
+      join(agentDir, "settings.json"),
+      JSON.stringify({ extensions: ["-extensions/tui-off.ts"] }),
+    )
+    const allowlist = new ExtensionAllowlist(join(root, "extensions.json"))
+    await allowlist.set(path, true)
+    await allowlist.set(join(cwd, ".pi", "extensions", "repo.ts"), true)
+    const listed = await listExtensions({ agentDir, piggyDir }, allowlist.read())
+
+    expect(listed.pi.map((item) => [item.name, item.piEnabled, item.enabled])).toEqual([
+      ["tui-off", false, true],
+    ])
+    await createResourceLoader(cwd, { agentDir, piggyDir, allowlist })
+
+    expect(existsSync(marker)).toBe(true)
+    expect(existsSync(repoMarker)).toBe(false)
+  })
+
+  it("reload 重读白名单与 ~/.piggy/extensions：新开的加载，关掉的卸载", async () => {
+    const piPath = join(agentDir, "extensions", "late.ts")
+    const piggyPath = join(piggyDir, "early.ts")
+    await mkdir(piggyDir, { recursive: true })
+    await writeFile(piPath, commandProbe("late"))
+    await writeFile(piggyPath, commandProbe("early"))
+    const allowlist = new ExtensionAllowlist(join(root, "extensions.json"))
+    const loader = await createResourceLoader(cwd, { agentDir, piggyDir, allowlist })
+
+    expect(commandNames(loader)).toContain("early")
+    expect(commandNames(loader)).not.toContain("late")
+
+    await allowlist.set(piPath, true)
+    await allowlist.set(piggyPath, false, true)
+    await writeFile(join(piggyDir, "added.ts"), commandProbe("added"))
+    await loader.reload()
+
+    expect(commandNames(loader)).toEqual(expect.arrayContaining(["late", "added"]))
+    expect(commandNames(loader)).not.toContain("early")
   })
 
   it("插件详情按界面语言取 README 并内联插图，文件只能读插件目录里的", async () => {
@@ -141,13 +232,13 @@ else console.log(${JSON.stringify(join(root, "npm-global"))})
     await writeFile(join(dir, "README.en.md"), "English\n")
     await writeFile(join(dir, "flow.svg"), "<svg xmlns='http://www.w3.org/2000/svg'/>")
     await writeFile(join(root, "secret.txt"), "secret")
-    const sources = await extensionSources(agentDir, "global", {
-      enabled: new Set(),
-      disabled: new Set(),
-    })
+    const sources = await extensionSources(
+      { agentDir, piggyDir },
+      { enabled: new Set(), disabled: new Set() },
+    )
     const demo = sources.find((item) => item.view.name === "demo")!
 
-    expect(sources.filter((item) => item.view.scope === "builtin")).toHaveLength(9)
+    expect(sources.filter((item) => item.view.origin === "builtin")).toHaveLength(1)
     const zh = await readExtensionDetail(demo, "zh-CN", undefined)
     expect(zh.readme).toContain("data:image/svg+xml;base64,")
     expect(zh.files).toHaveLength(3)

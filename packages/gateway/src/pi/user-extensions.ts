@@ -1,15 +1,14 @@
-import { existsSync } from "node:fs"
+import { existsSync, readdirSync } from "node:fs"
 import { readFile } from "node:fs/promises"
 import { createRequire } from "node:module"
-import { basename, dirname, extname, join } from "node:path"
+import { basename, dirname, extname, join, resolve } from "node:path"
 import {
   DefaultPackageManager,
   SettingsManager,
   type ResolvedResource,
 } from "@earendil-works/pi-coding-agent"
-import type { AgentConfigScope, ExtensionScopeView, ExtensionView } from "@piggy/protocol"
+import type { ExtensionScopeView, ExtensionView } from "@piggy/protocol"
 import { extensionKey, type ExtensionToggles } from "../system/extension-allowlist.js"
-import { extensionScopeDir } from "./extension-config.js"
 import { readExtensionSummary, type LoadedCapabilities } from "./extension-detail.js"
 
 const BUILTIN_PACKAGE = dirname(
@@ -21,8 +20,7 @@ function resolveBuiltinEntry(name: string): string {
   return existsSync(compiled) ? compiled : join(BUILTIN_PACKAGE, "src", name, "index.ts")
 }
 
-export const BUILTIN_EXTENSIONS = [
-  "auto-rename",
+export const CORE_EXTENSIONS = [
   "turn-timing",
   "file-mentions",
   "context-references",
@@ -33,6 +31,13 @@ export const BUILTIN_EXTENSIONS = [
   "ask",
 ].map(resolveBuiltinEntry)
 
+export const OPTIONAL_BUILTIN_EXTENSIONS = ["auto-rename"].map(resolveBuiltinEntry)
+
+export interface ExtensionDirs {
+  agentDir: string
+  piggyDir: string
+}
+
 export interface ExtensionSource {
   view: ExtensionView
   root: string
@@ -40,16 +45,49 @@ export interface ExtensionSource {
   packaged?: boolean
 }
 
-async function resolveUserExtensions(cwd: string, agentDir: string): Promise<ResolvedResource[]> {
-  const settingsManager = SettingsManager.create(cwd, agentDir)
+function piExtensionsDir(agentDir: string): string {
+  return join(resolve(agentDir), "extensions")
+}
+
+function isExtensionFile(name: string): boolean {
+  return name.endsWith(".ts") || name.endsWith(".js")
+}
+
+export function discoverPiggyExtensions(dir: string): string[] {
+  if (!existsSync(dir)) return []
+  const found: string[] = []
+
+  try {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name)
+
+      if ((entry.isFile() || entry.isSymbolicLink()) && isExtensionFile(entry.name)) {
+        found.push(full)
+        continue
+      }
+
+      if (!entry.isDirectory() && !entry.isSymbolicLink()) continue
+      const index = ["index.ts", "index.js"].map((name) => join(full, name)).find(existsSync)
+
+      if (index) found.push(index)
+    }
+  } catch {
+    return []
+  }
+
+  return found.sort((a, b) => a.localeCompare(b))
+}
+
+async function resolvePiExtensions(agentDir: string): Promise<ResolvedResource[]> {
+  const settingsManager = SettingsManager.create(agentDir, agentDir)
   const manager = new DefaultPackageManager({
-    cwd,
+    cwd: agentDir,
     agentDir,
     settingsManager,
     commandOutput: "capture",
   })
   const resolved = await manager.resolve(async () => "skip")
-  return resolved.extensions.filter((item) => item.metadata.scope !== "temporary")
+  return resolved.extensions.filter((item) => item.metadata.scope === "user")
 }
 
 function extensionName(path: string): string {
@@ -62,38 +100,40 @@ function isEntryFile(path: string): boolean {
   return basename(path).startsWith("index.")
 }
 
-function userSource(resource: ResolvedResource, allowed: ReadonlySet<string>): ExtensionSource {
+function piSource(resource: ResolvedResource, allowed: ReadonlySet<string>): ExtensionSource {
   const { metadata } = resource
   const packaged = metadata.origin === "package"
-  const single = !packaged && !isEntryFile(resource.path)
 
   return {
     view: {
       path: resource.path,
       name: extensionName(resource.path),
       source: packaged ? metadata.source : dirname(resource.path),
-      scope: metadata.scope === "project" ? "project" : "user",
+      origin: "pi",
       piEnabled: resource.enabled,
-      enabled: resource.enabled && allowed.has(extensionKey(resource.path)),
+      enabled: allowed.has(extensionKey(resource.path)),
     },
     root: packaged ? (metadata.packageRoot ?? dirname(resource.path)) : dirname(resource.path),
-    single,
+    single: !packaged && !isEntryFile(resource.path),
     packaged,
   }
 }
 
-function builtinSource(path: string, disabled: ReadonlySet<string>): ExtensionSource {
+function piggySource(
+  path: string,
+  origin: "piggy" | "builtin",
+  disabled: ReadonlySet<string>,
+): ExtensionSource {
   return {
     view: {
       path,
       name: extensionName(path),
-      source: "piggy",
-      scope: "builtin",
-      piEnabled: true,
+      source: origin === "builtin" ? "piggy" : dirname(path),
+      origin,
       enabled: !disabled.has(extensionKey(path)),
     },
     root: dirname(path),
-    single: false,
+    single: !isEntryFile(path),
   }
 }
 
@@ -122,32 +162,29 @@ async function nameSolePackageEntries(sources: ExtensionSource[]): Promise<Exten
 }
 
 export async function extensionSources(
-  agentDir: string,
-  scope: AgentConfigScope,
+  dirs: ExtensionDirs,
   toggles: ExtensionToggles,
 ): Promise<ExtensionSource[]> {
-  const cwd = scope === "global" ? agentDir : scope
-  const users = await nameSolePackageEntries(
-    (await resolveUserExtensions(cwd, agentDir))
-      .map((item) => userSource(item, toggles.enabled))
-      .filter((item) => scope !== "global" || item.view.scope === "user"),
+  const piggy = [
+    ...OPTIONAL_BUILTIN_EXTENSIONS.map((path) => piggySource(path, "builtin", toggles.disabled)),
+    ...discoverPiggyExtensions(dirs.piggyDir).map((path) =>
+      piggySource(path, "piggy", toggles.disabled),
+    ),
+  ]
+  const pi = await nameSolePackageEntries(
+    (await resolvePiExtensions(dirs.agentDir)).map((item) => piSource(item, toggles.enabled)),
   )
-  return [...BUILTIN_EXTENSIONS.map((path) => builtinSource(path, toggles.disabled)), ...users]
-}
-
-export function enabledBuiltinExtensions(disabled: ReadonlySet<string>): string[] {
-  return BUILTIN_EXTENSIONS.filter((path) => !disabled.has(extensionKey(path)))
+  return [...piggy, ...pi]
 }
 
 export async function listExtensions(
-  agentDir: string,
-  scope: AgentConfigScope,
+  dirs: ExtensionDirs,
   toggles: ExtensionToggles,
   options?: { locale?: string; capabilities?: Map<string, LoadedCapabilities> },
 ): Promise<ExtensionScopeView> {
   const locale = options?.locale ?? ""
   const capabilities = options?.capabilities
-  const sources = await extensionSources(agentDir, scope, toggles)
+  const sources = await extensionSources(dirs, toggles)
   const views = await Promise.all(
     sources.map(async (source): Promise<ExtensionView> => {
       const summary = await readExtensionSummary(source, locale)
@@ -164,26 +201,34 @@ export async function listExtensions(
         ...(tools && tools.length > 0 ? { tools } : {}),
         ...(commands && commands.length > 0 ? { commands } : {}),
         ...(cap?.error ? { error: cap.error } : {}),
+        ...(cap?.diagnostics?.length ? { diagnostics: cap.diagnostics } : {}),
       }
     }),
   )
-  const own = scope === "global" ? "user" : "project"
 
   return {
-    dir: extensionScopeDir(agentDir, scope),
-    builtin: views.filter((view) => view.scope === "builtin"),
-    extensions: views.filter((view) => view.scope === own),
-    inherited: scope === "global" ? [] : views.filter((view) => view.scope === "user"),
+    piggyDir: resolve(dirs.piggyDir),
+    piDir: piExtensionsDir(dirs.agentDir),
+    piggy: views.filter((view) => view.origin !== "pi"),
+    pi: views.filter((view) => view.origin === "pi"),
   }
 }
 
 export async function enabledExtensionPaths(
-  cwd: string,
-  agentDir: string,
-  allowed: ReadonlySet<string>,
+  dirs: Partial<ExtensionDirs> & { agentDir: string },
+  toggles: ExtensionToggles | undefined,
 ): Promise<string[]> {
-  if (allowed.size === 0) return []
-  return (await resolveUserExtensions(cwd, agentDir))
-    .filter((item) => item.enabled && allowed.has(extensionKey(item.path)))
-    .map((item) => item.path)
+  const disabled = toggles?.disabled ?? new Set<string>()
+  const allowed = toggles?.enabled ?? new Set<string>()
+  const optional = [
+    ...OPTIONAL_BUILTIN_EXTENSIONS,
+    ...(dirs.piggyDir ? discoverPiggyExtensions(dirs.piggyDir) : []),
+  ].filter((path) => !disabled.has(extensionKey(path)))
+  const pi =
+    allowed.size === 0
+      ? []
+      : (await resolvePiExtensions(dirs.agentDir))
+          .filter((item) => allowed.has(extensionKey(item.path)))
+          .map((item) => item.path)
+  return [...CORE_EXTENSIONS, ...optional, ...pi]
 }

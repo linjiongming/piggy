@@ -10,6 +10,7 @@ const MAX_RESOURCE_SLOTS = 2
 
 export interface WorkspaceResourcesOptions {
   agentDir?: string
+  piggyDir?: string
   allowlist?: ExtensionAllowlist
   disabled: boolean
 }

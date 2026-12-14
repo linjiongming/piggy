@@ -405,6 +405,7 @@ func (s *State) loadTab(hub *session.Hub, tab int, quiet bool) {
 					return
 				}
 				s.Extensions = resp
+				refreshExtensionDrawers(s, hub)
 				s.bumpData()
 			})
 		case tabSkills:

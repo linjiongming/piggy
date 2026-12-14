@@ -107,7 +107,12 @@ export interface PlatformHttpRoutes {
   }
   "GET /api/v1/platform/skills": {
     query: { cwd: string; sessionId?: string }
-    response: { ready: boolean; skills: ComposerCommand[]; prompts: ComposerCommand[] }
+    response: {
+      ready: boolean
+      skills: ComposerCommand[]
+      prompts: ComposerCommand[]
+      extensions: ComposerCommand[]
+    }
   }
   "GET /api/v1/platform/git/diff": {
     query: { cwd: string; base?: string; commit?: string }
@@ -281,15 +286,11 @@ export interface PlatformHttpRoutes {
     response: { ok: true }
   }
   "GET /api/v1/platform/extensions": {
-    query: { scope: string; locale?: string }
+    query: { scope?: string; locale?: string }
     response: ExtensionScopeView
   }
-  "POST /api/v1/platform/extensions": {
-    body: { scope: string; name: string }
-    response: { ok: true; path: string; dir: string; name: string } | { ok: false; error: string }
-  }
   "GET /api/v1/platform/extensions/detail": {
-    query: { scope: string; path: string; locale: string }
+    query: { path: string; locale: string; scope?: string }
     response: ExtensionDetailView
   }
   "PATCH /api/v1/platform/extensions/config": {
@@ -303,11 +304,11 @@ export interface PlatformHttpRoutes {
     }
   }
   "GET /api/v1/platform/extensions/file": {
-    query: { scope: string; path: string; file: string }
+    query: { path: string; file: string }
     response: FileTextResponse
   }
   "PATCH /api/v1/platform/extensions/enabled": {
-    body: { scope: string; path: string; enabled: boolean }
+    body: { path: string; enabled: boolean }
     response: { ok: true }
   }
   "GET /api/v1/platform/skill-settings": { query: { scope: string }; response: SkillScopeView }

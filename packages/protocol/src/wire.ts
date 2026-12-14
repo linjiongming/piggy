@@ -1,4 +1,9 @@
-import type { AskAnswer, ExtensionUiRequest, ExtensionUiResponse } from "./extension-ui.js"
+import type {
+  AskAnswer,
+  ExtensionUiRequest,
+  ExtensionUiResponse,
+  ExtensionUiSnapshot,
+} from "./extension-ui.js"
 import type { HostCall, HostCallResult, HostCapability, HostError, HostEvent } from "./host.js"
 import type { KeybindingsView } from "./keybindings.js"
 import type { ModelMetadata, ModelRef, ThinkingLevel } from "./model.js"
@@ -77,6 +82,8 @@ export interface SessionSnapshot {
   queue: QueuedMessage[]
   tasks: Task[]
   notices: SystemTranscriptItem[]
+  extensionsOutdated?: boolean
+  extensionUi?: ExtensionUiSnapshot
 }
 
 export interface ServerSnapshot {
@@ -221,6 +228,13 @@ export type ServerEvent =
       type: "extension_ui_request"
       sessionId: string
       request: ExtensionUiRequest
+    }
+  | {
+      type: "extension_error"
+      sessionId: string
+      extension: string
+      event: string
+      error: string
     }
   /** 会话文件变了（外部追加、改名或删除）：客户端自己决定要不要重拉历史。 */
   | { type: "session_file_changed"; sessionId: string }

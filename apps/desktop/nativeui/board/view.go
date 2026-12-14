@@ -34,6 +34,14 @@ func viewActiveBoard(ts *theme.ThemeState, st *State, hub *session.Hub, b *sessi
 		}
 		return step
 	}
+	isSelect := b.Source == "extension" && b.Method == "select"
+	cancel := func() {
+		if b.Source == "extension" && ext != nil {
+			st.RespondExtDialog(hub, ext, gateway.ExtensionUIResponse{ID: b.ID, Cancelled: true})
+		} else {
+			st.DismissAskBoard(hub, b.ID)
+		}
+	}
 
 	pickOption := func(step, optIdx int) {
 		if step < 0 || step >= len(b.Questions) {
@@ -113,15 +121,19 @@ func viewActiveBoard(ts *theme.ThemeState, st *State, hub *session.Hub, b *sessi
 		}
 	})
 	ui.Shortcut(0, ui.KeyEscape, func() {
-		if c.FocusTakesText() {
-			return
-		}
-		if b.Source == "extension" && ext != nil {
-			st.RespondExtDialog(hub, ext, gateway.ExtensionUIResponse{ID: b.ID, Cancelled: true})
-		} else {
-			st.DismissAskBoard(hub, b.ID)
+		if !c.FocusTakesText() {
+			cancel()
 		}
 	})
+	if isSelect && len(b.Questions) > 0 {
+		for i := range min(len(b.Questions[0].Options), 9) {
+			ui.Shortcut(0, ui.Key1+ui.Key(i), func() {
+				if !c.FocusTakesText() {
+					st.FocusIdx.Set(i)
+				}
+			})
+		}
+	}
 
 	ui.DynamicOn(curStep, func(step int) {
 		q := b.Questions[step]
@@ -138,6 +150,10 @@ func viewActiveBoard(ts *theme.ThemeState, st *State, hub *session.Hub, b *sessi
 				s.BorderColor(s.Palette.Border),
 				s.Shadow(s.BoxShadow{X: 0, Y: 4, Blur: 16, Spread: 0, Color: s.RGBA(0, 0, 0, 0.18)}),
 			).Children(func() {
+				if isSelect {
+					viewSelect(st, b, q, func() { pickOption(0, st.FocusIdx.Peek()) }, cancel)
+					return
+				}
 				ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
 					badge := q.Header
 					if badge == "" {
@@ -170,13 +186,7 @@ func viewActiveBoard(ts *theme.ThemeState, st *State, hub *session.Hub, b *sessi
 						if b.Source == "extension" {
 							cancelText = locales.CommonCancel()
 						}
-						theme.IconButton("x", cancelText).Key("board-cancel").OnClick(func() {
-							if b.Source == "extension" && ext != nil {
-								st.RespondExtDialog(hub, ext, gateway.ExtensionUIResponse{ID: b.ID, Cancelled: true})
-							} else {
-								st.DismissAskBoard(hub, b.ID)
-							}
-						})
+						theme.IconButton("x", cancelText).Key("board-cancel").OnClick(cancel)
 					}).Label(locales.BoardActions()).Style(s.Padding(0), s.NoShrink(true))
 				})
 
@@ -289,51 +299,6 @@ func ViewUnfinishedTurn(ts *theme.ThemeState, st *State, hub *session.Hub) {
 				ui.Text(locales.UnfinishedTurnNotice()).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted), s.Grow(1))
 				theme.SecondaryButton(locales.UnfinishedTurnTakeover()).Key("unfinished-takeover").OnClick(func() {
 					hub.TakeoverSession(hub.ActiveSessionID)
-				})
-			})
-		})
-	})
-}
-
-func ViewExtensionStatus(ts *theme.ThemeState, st *State, hub *session.Hub) {
-	ui.Show(st.hasExtInfo, func() {
-		ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center), s.Padding(0, 24-theme.ScrollTrack, 6, 24-theme.ScrollTrack)).Children(func() {
-			ui.Column().Style(
-				s.MaxWidth(ts.ChatWidthLength),
-				s.Width(s.Fill),
-				s.Padding(6, 12),
-				s.Gap(4),
-				s.Radius(8),
-				s.Background(theme.StatusBarBg),
-				s.BorderWidth(1),
-				s.BorderColor(theme.BorderSubtle),
-			).Children(func() {
-				ui.Dynamic(func() {
-					st.ExtRev.Get()
-					if len(hub.ExtStatus) > 0 {
-						keys := make([]string, 0, len(hub.ExtStatus))
-						for k := range hub.ExtStatus {
-							keys = append(keys, k)
-						}
-						slices.Sort(keys)
-						ui.Row().Style(s.Gap(12)).Children(func() {
-							for _, k := range keys {
-								ui.Text(hub.ExtStatus[k]).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
-							}
-						})
-					}
-					if len(hub.ExtWidgets) > 0 {
-						keys := make([]string, 0, len(hub.ExtWidgets))
-						for k := range hub.ExtWidgets {
-							keys = append(keys, k)
-						}
-						slices.Sort(keys)
-						for _, k := range keys {
-							for _, line := range hub.ExtWidgets[k] {
-								ui.Text(line).Style(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
-							}
-						}
-					}
 				})
 			})
 		})
