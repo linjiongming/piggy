@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.4.0
+
+### Added
+
+- First-run onboarding is now a five-step scripted flow: welcome, environment, model access, appearance and sidebar, and the first project, with a preview on the right that follows the step; when an existing Pi environment is found, the environment step is skipped and the flow runs in four steps. The page reads and writes the provider and session APIs directly and no longer falls back to the old checklist when unfinished
+- Extensions are grouped into Piggy extensions and Pi extensions, and enabling or disabling on either side is isolated both ways: an extension disabled in the Pi TUI can still be enabled in Piggy on its own. Each group shows its command, tool, setting, and diagnostic counts, and extensions disabled in the TUI are marked
+- Extensions can carry state: a status strip above the composer collects extension notices and status lines, can be collapsed and closed, and lists every item when expanded
+- Changing extension configuration now says a session reload is needed; during a streaming turn the reload waits until the turn ends, and Reload session applies it right away; an extension error shows the extension name and event in the status strip
+- Extensions can emit controlled cards, and details.piggyUi is rendered as a card; an extension's workingMessage now appears in the activity line at the bottom of the conversation
+- The ask board matches the single-select panel and accepts attachments, extension dialogs and notice_card reuse the notification UI, and a new Diff Audit extension provides /diff-audit to summarize Git changes in the working tree as an audit card
+- Closing an ask is no longer a plain cancel: it is stored as declined and the refusal is written back as a tool result the model sees on its next turn; declined or answered asks no longer pop up again
+- On Windows, sessions run the PowerShell tool when Git Bash is not found, and Git for Windows is no longer installed; onboarding treats PowerShell as an available shell
+- The commit-message card in the workspace now appears attached to the right of its row 600ms after hover instead of taking up space and covering the list
+
+### Improved
+
+- Answer records use an icon title with prompt and answer on two lines, separated by a hairline; unanswered asks show as skipped, and the other options still expand. The ask board and extension dialogs drop their small headings, and prompts get a question-mark icon
+- The thinking row's timer no longer freezes at 0s, and a running turn no longer marks its tool group as interrupted
+- The file and Git trees gain indent guides and a hover background, directory icons become outlined, hovering a commit row shows its full message, and inline padding is removed so guides line up with the parent arrows
+- Folding a large diff shows a toast instead of an inline note, and the diff card title row gets tighter left padding; the left-column drag handle becomes an overlay that takes no width, and the main area's top border runs unbroken
+- Settings panels share one expand animation; the model list is fully virtualized and capped at seven full rows, cards grow with their content instead of scrolling inside the card, the scrollbar hugs the panel's inner edge, and provider editing moves into the more menu
+- Close buttons are consistently borderless with no background, gaining a red background and a white icon on hover; panel spacing returns from 4 to 6
+
 ## 0.3.11
 
 ### Added

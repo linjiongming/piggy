@@ -1,6 +1,6 @@
 {
   "name": "piggy",
-  "version": "0.3.11",
+  "version": "0.4.0",
   "private": true,
   "license": "MIT",
   "type": "module",
