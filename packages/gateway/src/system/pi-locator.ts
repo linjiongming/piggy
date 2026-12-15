@@ -22,7 +22,6 @@ export const REQUIRED_PI_CODING_AGENT_EXPORTS = [
   "getAgentDir",
   "getShellConfig",
   "getPowerShellConfig",
-  "SHELL_COMMAND_ENV_VAR",
   "parseFrontmatter",
   "CONFIG_DIR_NAME",
   "VERSION",
@@ -31,6 +30,8 @@ export const REQUIRED_PI_CODING_AGENT_EXPORTS = [
   "createToolSearchExtension",
   "createLocalBashOperations",
 ] as const
+
+export const OPTIONAL_PI_CODING_AGENT_EXPORTS = ["SHELL_COMMAND_ENV_VAR"] as const
 
 export const REQUIRED_PI_AI_EXPORTS = ["getSupportedThinkingLevels"] as const
 

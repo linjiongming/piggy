@@ -4,12 +4,8 @@ import { homedir } from "node:os"
 import { basename, dirname, join, resolve } from "node:path"
 import { setTimeout as sleep } from "node:timers/promises"
 import { pathToFileURL } from "node:url"
-import {
-  getShellConfig,
-  ProjectTrustStore,
-  SHELL_COMMAND_ENV_VAR,
-  VERSION,
-} from "@earendil-works/pi-coding-agent"
+import * as piCodingAgent from "@earendil-works/pi-coding-agent"
+import { getShellConfig, ProjectTrustStore, VERSION } from "@earendil-works/pi-coding-agent"
 import {
   McpAuthRequiredError,
   McpClient,
@@ -39,6 +35,9 @@ import type {
 } from "@piggy/protocol"
 
 import { mcpConfigFile, readMcpScope } from "./mcp-config.js"
+
+export const SHELL_COMMAND_ENV_VAR: string =
+  piCodingAgent.SHELL_COMMAND_ENV_VAR ?? "PI_BASH_COMMAND"
 
 const DEFAULT_TIMEOUT_SECONDS = 60
 const STDERR_TAIL_CHARS = 2_000
@@ -72,16 +71,17 @@ function expandHome(value: string): string {
   return value
 }
 
-function runShell(command: string): string | undefined {
+export function runShell(command: string): string | undefined {
   if (process.platform === "win32") {
     try {
       const { shell, args, commandTransport } = getShellConfig()
       const stdinMode = commandTransport === "stdin"
-      const envMode = commandTransport === "env"
-      const result = spawnSync(shell, stdinMode || envMode ? args : [...args, command], {
+      const result = spawnSync(shell, stdinMode ? args : [...args, command], {
         encoding: "utf-8",
         input: stdinMode ? command : undefined,
-        ...(envMode ? { env: { ...process.env, [SHELL_COMMAND_ENV_VAR]: command } } : {}),
+        ...(commandTransport === "env"
+          ? { env: { ...process.env, [SHELL_COMMAND_ENV_VAR]: command } }
+          : {}),
         timeout: 10_000,
         stdio: [stdinMode ? "pipe" : "ignore", "pipe", "ignore"],
         shell: false,

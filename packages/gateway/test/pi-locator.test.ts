@@ -3,7 +3,14 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterEach, describe, expect, it } from "vitest"
 
-import { compareSemver, locateLocalPi, resolvePiCliPath } from "../src/system/pi-locator.js"
+import { findMissingExports } from "../src/system/pi-loader.js"
+import {
+  compareSemver,
+  locateLocalPi,
+  OPTIONAL_PI_CODING_AGENT_EXPORTS,
+  REQUIRED_PI_CODING_AGENT_EXPORTS,
+  resolvePiCliPath,
+} from "../src/system/pi-locator.js"
 
 const tempDirs: string[] = []
 
@@ -36,6 +43,22 @@ describe("compareSemver", () => {
     expect(compareSemver("v22.22.1", [22, 22, 2])).toBe(false)
     expect(compareSemver("v20.19.0", [22, 22, 2])).toBe(false)
     expect(compareSemver("invalid", [22, 22, 2])).toBe(false)
+  })
+})
+
+describe("REQUIRED_PI_CODING_AGENT_EXPORTS", () => {
+  it("SHELL_COMMAND_ENV_VAR 只在 Pi 1.7.0 之后导出，缺了不算兼容性问题", () => {
+    expect(REQUIRED_PI_CODING_AGENT_EXPORTS).not.toContain("SHELL_COMMAND_ENV_VAR")
+    expect(OPTIONAL_PI_CODING_AGENT_EXPORTS).toContain("SHELL_COMMAND_ENV_VAR")
+  })
+
+  it("缺少必需导出时报出缺失项，缺少可选导出时不报", () => {
+    const pi170 = Object.fromEntries(REQUIRED_PI_CODING_AGENT_EXPORTS.map((name) => [name, true]))
+
+    expect(
+      findMissingExports(pi170, REQUIRED_PI_CODING_AGENT_EXPORTS, OPTIONAL_PI_CODING_AGENT_EXPORTS),
+    ).toEqual([])
+    expect(findMissingExports({}, REQUIRED_PI_CODING_AGENT_EXPORTS)).toContain("createAgentSession")
   })
 })
 

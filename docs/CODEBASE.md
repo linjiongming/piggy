@@ -21,6 +21,7 @@
 - 内置扩展只用 pi 公开的 Extension API；不够用时不在 gateway 给扩展开私有接口。
 - 用户在 pi 里装的扩展默认不加载，设置页打开且 pi 里也启用才加载；`packages` 里的包 piggy 不加载也不替用户安装。
 - SDK 跟版：本机 pi 可以比仓库锁定的版本新，兼容底线是两边 `CURRENT_SESSION_VERSION` 一致。
+- 本机 pi 也可以比仓库锁定的版本旧：预检只硬性要求 `REQUIRED_PI_CODING_AGENT_EXPORTS` 里的导出，只在新区里有的导出放 `OPTIONAL_PI_CODING_AGENT_EXPORTS`，业务代码按需用 `piCodingAgent.X ?? 兜底` 读，别再静态解构（`SHELL_COMMAND_ENV_VAR` 就是 Pi 1.7.0 之前的例子）。
 
 ## worktree
 

@@ -9,7 +9,12 @@ import { createInMemoryTransportPair } from "@earendil-works/pi-mcp/testing"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
 import { killTree, McpCli, type PiRunner } from "../src/pi/mcp-cli.js"
-import { probeMcpScope, type McpTransportFactory } from "../src/pi/mcp-probe.js"
+import {
+  probeMcpScope,
+  runShell,
+  SHELL_COMMAND_ENV_VAR,
+  type McpTransportFactory,
+} from "../src/pi/mcp-probe.js"
 
 let temp: string
 
@@ -236,6 +241,15 @@ describe("真实 stdio 探活", () => {
       ],
     })
   }, 20_000)
+})
+
+describe("runShell", () => {
+  it("Windows 上 commandTransport 为 env 时命令写在 Pi 导出的环境变量里", () => {
+    const expected = process.platform === "win32" ? "piggy-mcp" : undefined
+
+    expect(runShell("echo piggy-mcp")).toBe(expected)
+    expect(typeof SHELL_COMMAND_ENV_VAR).toBe("string")
+  })
 })
 
 describe("McpCli 缓存与清理", () => {

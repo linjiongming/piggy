@@ -7,6 +7,7 @@ import {
   compareSemver,
   EXPECTED_SESSION_VERSION,
   MIN_NODE_VERSION,
+  OPTIONAL_PI_CODING_AGENT_EXPORTS,
   REQUIRED_PI_AI_EXPORTS,
   REQUIRED_PI_CODING_AGENT_EXPORTS,
   REQUIRED_PI_MCP_EXPORTS,
@@ -92,8 +93,12 @@ export interface RuntimePreflightReport {
   checks: RuntimeCheckItem[]
 }
 
-function findMissingExports(mod: Record<string, unknown>, names: readonly string[]): string[] {
-  return names.filter((name) => !(name in mod))
+export function findMissingExports(
+  mod: Record<string, unknown>,
+  names: readonly string[],
+  optional: readonly string[] = [],
+): string[] {
+  return names.filter((name) => !optional.includes(name) && !(name in mod))
 }
 
 export async function verifyPiRuntime(
@@ -144,7 +149,11 @@ export async function verifyPiRuntime(
       import("@earendil-works/pi-mcp"),
     ])) as [Record<string, unknown>, Record<string, unknown>, Record<string, unknown>]
     const missing = [
-      ...findMissingExports(codingAgent, REQUIRED_PI_CODING_AGENT_EXPORTS),
+      ...findMissingExports(
+        codingAgent,
+        REQUIRED_PI_CODING_AGENT_EXPORTS,
+        OPTIONAL_PI_CODING_AGENT_EXPORTS,
+      ),
       ...findMissingExports(piAi, REQUIRED_PI_AI_EXPORTS).map((name) => `pi-ai:${name}`),
       ...findMissingExports(piMcp, REQUIRED_PI_MCP_EXPORTS).map((name) => `pi-mcp:${name}`),
     ]
